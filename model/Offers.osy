@@ -24,12 +24,12 @@ virtual policy RefundsPurchases => ManagesOffers;
 virtual policy TakesPayments => SellsAtCounter || ManagesOffers || RefundsPurchases;
 
 /// THE SEAM — whether the caller may buy for `holder`. The caller themself, until the app widens it — a parent for a
-/// child: `policy BuysFor(Principal holder) => holder == user || ActsForDependant(holder);`.
+/// child: `policy BuysFor(Principal holder) => holder == user || Guardianship.ActsForDependant(holder);`.
 virtual policy BuysFor(Principal holder) => holder == user;
 
 /// THE SEAM — who a buyer may buy for, offered on the offers page beside themself. The app's classes are found, never
 /// wired: `public class Family : IOfferSalesRecipients { public List<Principal> RecipientsFor(Principal buyer) =>
-/// DependantsOf(buyer); }`. Every implementation is asked, as the buyer, and the answers merged.
+/// Family.DependantsOf(buyer); }`. Every implementation is asked, as the buyer, and the answers merged.
 public interface IOfferSalesRecipients {
   List<Principal> RecipientsFor(Principal buyer);
 }

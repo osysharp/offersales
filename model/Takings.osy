@@ -82,7 +82,7 @@ public string PurchasesCsv(DateOnly from, DateOnly to) {
               p.MethodLabel, (p.Refunded / 100m).ToString("0.00"), p.Buyer.DisplayName ?? "", p.For.DisplayName ?? "",
               p.SoldBy == null ? "" : p.SoldBy!.DisplayName ?? "", seller]);
   }
-  return WriteCsv(["receipt", "created", "paid", "offer", "quantity", "unit_price", "discount", "amount", "tax_rate_percent", "currency",
+  return CsvTable.Write(["receipt", "created", "paid", "offer", "quantity", "unit_price", "discount", "amount", "tax_rate_percent", "currency",
                    "state", "channel", "method", "refunded", "buyer", "for", "sold_by", "seller"], rows);
 }
 

@@ -45,7 +45,7 @@ taken back on a whole refund — by itself (`Osysharp.OfferSales.PrepaidCredits`
 // app.osy
 use Osysharp.Identity@0;
 use Osysharp.Payments@0;
-use Osysharp.Payments.Stripe@0 { egress "api.stripe.com"; }   // a provider, when you want one
+use Osysharp.Payments.Stripe@1 { egress "api.stripe.com"; }   // a provider, when you want one
 use Osysharp.OfferSales@1;
 ```
 
@@ -57,7 +57,7 @@ using Osysharp.OfferSales;
 policy ManagesOffers => IsManager;        // offers and prices, the takings
 policy SellsAtCounter => IsDesk;          // sell in person, mark a transfer received
 policy RefundsPurchases => IsManager;     // give money back (whoever manages offers, unless you say otherwise)
-policy BuysFor(Principal holder) => holder == user || ActsForDependant(holder);   // a parent for a child
+policy BuysFor(Principal holder) => holder == user || Guardianship.ActsForDependant(holder);   // a parent for a child
 
 app.OfferSales = new OfferSalesSetup {
   Providers = [ new StripePayments { ApiKey = Secret.StripeApiKey, WebhookSecret = Secret.StripeWebhookSecret },

@@ -25,7 +25,7 @@ public entity CreditPackOffer : Offer {
     if (offer == null) { return; }
     var count = offer!.Credits * e.Purchase.Quantity;
     DateTime? expires = offer!.ValidDays == 0 ? null : DateTime.UtcNow.AddDays(offer!.ValidDays);
-    GrantCredits(e.Purchase.For, count, e.Purchase.OfferName, expires, CreditPackReference(e.Purchase), offer!.Scope,
+    CreditLedger.Grant(e.Purchase.For, count, e.Purchase.OfferName, expires, CreditPackReference(e.Purchase), offer!.Scope,
                  Math.Round(e.Purchase.Amount / 100m / count, 4), "Bought — receipt " + e.Purchase.Number);
   }
 
@@ -34,6 +34,6 @@ public entity CreditPackOffer : Offer {
   internal static void VoidRefundedCreditPack(PurchaseRefunded e) {
     if (!e.Whole) { return; }
     var pack = CreditPack.FirstOrDefault(p => p.Reference == CreditPackReference(e.Purchase));
-    if (pack != null) { VoidCredits(pack!, "Refunded — receipt " + e.Purchase.Number); }
+    if (pack != null) { pack!.Void("Refunded — receipt " + e.Purchase.Number); }
   }
 }

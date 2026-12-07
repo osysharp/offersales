@@ -37,13 +37,13 @@ using Osysharp.OfferSales.PrepaidCredits;
 [runas(Pip)]
 void a_card_paid_by_transfer_grants_ten_sessions_once() {
   var p = StartPurchase(Card(), "transfer").Purchase;
-  Assert.Equal(0, CreditsLeft(Pip, "wheel"));
+  Assert.Equal(0, CreditLedger.Left(Pip, "wheel"));
   runas(Ola) {
     MarkPurchasePaid(Purchase.Single(x => x.Id == p.Id));
     MarkPurchasePaid(Purchase.Single(x => x.Id == p.Id));
   }
   Background.Settle();
-  Assert.Equal(10, CreditsLeft(Pip, "wheel"));
+  Assert.Equal(10, CreditLedger.Left(Pip, "wheel"));
   var pack = CreditPack.Single(x => x.Holder == Pip);
   Assert.Equal(new DateTime(2026, 8, 29, 10, 0, 0), pack.ExpiresAt);
   Assert.Equal(18m, pack.UnitValue);
@@ -64,13 +64,13 @@ using Osysharp.OfferSales.PrepaidCredits;
 void two_cards_at_the_counter_grant_twenty_and_a_whole_refund_voids_them() {
   var p = SellAtCounter(Card(), Pip, "Cash", 2);
   Background.Settle();
-  Assert.Equal(20, CreditsLeft(Pip, "wheel"));
+  Assert.Equal(20, CreditLedger.Left(Pip, "wheel"));
   RefundPurchase(Purchase.Single(x => x.Id == p.Id), "Moved away", 1000);
   Background.Settle();
-  Assert.Equal(20, CreditsLeft(Pip, "wheel"));
+  Assert.Equal(20, CreditLedger.Left(Pip, "wheel"));
   RefundPurchase(Purchase.Single(x => x.Id == p.Id), "Moved away");
   Background.Settle();
-  Assert.Equal(0, CreditsLeft(Pip, "wheel"));
+  Assert.Equal(0, CreditLedger.Left(Pip, "wheel"));
 }
 ```
 

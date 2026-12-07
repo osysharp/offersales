@@ -24,7 +24,7 @@ public entity MembershipOffer : Offer {
     if (offer == null) { return; }
     var each = Math.Round(e.Purchase.Amount / 100m / e.Purchase.Quantity, 2);
     for (var n = 1; n <= e.Purchase.Quantity; n++) {
-      SellMembership(e.Purchase.For, offer!.Plan, MembershipReference(e.Purchase, n), null, false, each);
+      Membership.Sell(e.Purchase.For, offer!.Plan, MembershipReference(e.Purchase, n), null, false, each);
     }
   }
 
@@ -35,7 +35,7 @@ public entity MembershipOffer : Offer {
     for (var n = 1; n <= e.Purchase.Quantity; n++) {
       var reference = MembershipReference(e.Purchase, n);
       var m = Membership.FirstOrDefault(x => x.Reference == reference);
-      if (m != null && m!.EndedAt == null) { EndMembership(m!, "Refunded — receipt " + e.Purchase.Number); }
+      if (m != null && m!.EndedAt == null) { MembershipChange.End(m!, "Refunded — receipt " + e.Purchase.Number); }
     }
   }
 }

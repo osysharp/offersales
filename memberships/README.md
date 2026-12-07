@@ -46,7 +46,7 @@ void a_monthly_desk_paid_by_invoice_is_sold_once_and_lets_her_in() {
     var m = Membership.Single(x => x.Holder == Noor);
     Assert.Equal(220m, m.Price);
     Assert.Equal(new DateTime(2026, 5, 1, 9, 0, 0), m.ValidUntil);
-    Assert.True(EntryFor(Noor).CanEnter);
+    Assert.True(MembershipEntry.OfPerson(Noor).CanEnter);
   }
 }
 ```
@@ -67,10 +67,10 @@ void a_whole_refund_ends_the_membership_and_a_part_does_not() {
   Background.Settle();
   RefundPurchase(Purchase.Single(x => x.Id == p.Id), "Goodwill", 2000);
   Background.Settle();
-  Assert.True(EntryFor(Noor).CanEnter);
+  Assert.True(MembershipEntry.OfPerson(Noor).CanEnter);
   RefundPurchase(Purchase.Single(x => x.Id == p.Id), "Left in the first week");
   Background.Settle();
-  Assert.False(EntryFor(Noor).CanEnter);
+  Assert.False(MembershipEntry.OfPerson(Noor).CanEnter);
   Assert.Contains("Refunded", Membership.Single(x => x.Holder == Noor).EndedBecause);
 }
 ```

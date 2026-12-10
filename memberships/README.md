@@ -35,10 +35,10 @@ using Osysharp.OfferSales.Memberships;
 [Test(Space)]
 [runas(Noor)]
 void a_monthly_desk_paid_by_invoice_is_sold_once_and_lets_her_in() {
-  var p = StartPurchase(Monthly(), "invoice").Purchase;
+  var p = Purchase.Start(Monthly(), "invoice").Purchase;
   runas(Hal) {
-    MarkPurchasePaid(Purchase.Single(x => x.Id == p.Id));
-    MarkPurchasePaid(Purchase.Single(x => x.Id == p.Id));
+    Purchase.Single(x => x.Id == p.Id).MarkPaid();
+    Purchase.Single(x => x.Id == p.Id).MarkPaid();
   }
   Background.Settle();
   runas(Hal) {
@@ -63,12 +63,12 @@ using Osysharp.OfferSales.Memberships;
 [Test(Space)]
 [runas(Hal)]
 void a_whole_refund_ends_the_membership_and_a_part_does_not() {
-  var p = SellAtCounter(Monthly(), Noor, "Card on the terminal");
+  var p = Purchase.SellAtCounter(Monthly(), Noor, "Card on the terminal");
   Background.Settle();
-  RefundPurchase(Purchase.Single(x => x.Id == p.Id), "Goodwill", 2000);
+  PurchaseRefund.Give(Purchase.Single(x => x.Id == p.Id), "Goodwill", 2000);
   Background.Settle();
   Assert.True(MembershipEntry.OfPerson(Noor).CanEnter);
-  RefundPurchase(Purchase.Single(x => x.Id == p.Id), "Left in the first week");
+  PurchaseRefund.Give(Purchase.Single(x => x.Id == p.Id), "Left in the first week");
   Background.Settle();
   Assert.False(MembershipEntry.OfPerson(Noor).CanEnter);
   Assert.Contains("Refunded", Membership.Single(x => x.Holder == Noor).EndedBecause);

@@ -1,0 +1,87 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Identity;
+
+/// Something that can be bought: a ticket, a pass, a pack, a membership, a seat at a workshop. A DERIVABLE base — an
+/// app writes `entity GuidedTour : Offer { … }` with what its offer hands over, and restates a `security { }` block
+/// (grants are never inherited; the deny below is, so an offer off sale stays hidden from the public whatever the
+/// derived type grants). How many are held or sold is kept apart, on `OfferPlaces`, so a derived type grants nothing
+/// for it.
+public entity Offer {
+  /// A short stable code the app finds the offer by ("day-ticket"). Unique across the base and every derived type.
+  [Required, Unique("An offer with this key already exists."), MaxLength(60)] string Key;
+  [Required, MaxLength(120)] string Name;
+  [MaxLength(1000)] string Description = "";
+  /// The price in minor units (cents, öre), tax included. A purchase copies it, so changing it never alters a sale.
+  [Min(0)] long Price = 0;
+  /// The tax included in the price, in basis points (2500 is 25 %) — shown on a receipt and handed to the provider.
+  [Min(0), Max(10000)] long TaxRate = 0;
+  /// Only active offers are offered; switch one off instead of deleting it.
+  bool Active = true;
+  int SortOrder = 0;
+  /// When it goes on and comes off sale. Empty: always, while it is active.
+  DateTime? OnSaleFrom;
+  DateTime? OnSaleUntil;
+  /// How many there are to sell — the places on a tour, the tickets for a night. Empty: as many as are bought.
+  [Min(0)] int? Places;
+  /// How many one person may hold. Empty: no limit.
+  [Min(1)] int? PerPerson;
+  /// How many may be bought at once.
+  [Min(1), Max(100)] int MaxPerPurchase = 10;
+
+  security {
+    allow read when IsAnonymous || IsAuthenticated;
+    allow create, update when ManagesOffers;
+    // Inherited by every derived type: the public sees active offers only.
+    deny read when !ManagesOffers && !TakesPayments where !Active;
+  }
+
+  /// Why `holder` may not have `quantity` more of this offer — "" when they may (the offer's per-person limit, counting
+  /// what they hold or wait to pay for).
+  internal string PerPersonRefusal(Principal holder, int quantity) {
+    if (this.PerPerson == null) { return ""; }
+    var held = Purchase.Where(p => p.Offer == this && p.For == holder
+                                   && (p.State == PurchaseState.Pending || p.State == PurchaseState.Failed || p.State == PurchaseState.Paid
+                                       || p.State == PurchaseState.PartlyRefunded)).Sum(p => p.Quantity);
+    if (held + quantity > this.PerPerson!.Value) {
+      return held == 0 ? "At most " + this.PerPerson + " per person." : "At most " + this.PerPerson + " per person — " + held + " already held.";
+    }
+    return "";
+  }
+
+  /// The price of `quantity` of this offer after `discount` — refused, with the reason, for a discount the counter may not
+  /// give (none allowed, none explained, more than the price).
+  internal long CounterAmount(int quantity, long discount, string reason) {
+    var gross = this.Price * quantity;
+    if (discount == 0) { return gross; }
+    if (!App.Setting<OfferSalesSetup>().CounterMayDiscount && !ManagesOffers) { throw new ValidationException("The counter does not take money off a price here."); }
+    if (discount < 0 || discount > gross) { throw new ValidationException("A discount is between nothing and the whole price."); }
+    if (string.IsNullOrWhiteSpace(reason)) { throw new ValidationException("Say why the price is lower."); }
+    return gross - discount;
+  }
+
+  /// How many of this offer are held or sold.
+  public int Held() {
+    var row = OfferPlaces.FirstOrDefault(x => x.Offer == this);
+    return row == null ? 0 : row.Held;
+  }
+
+  /// Why this offer cannot be bought now — "" when it can: switched off, not yet or no longer on sale, sold out.
+  public string Refusal(int quantity = 1) {
+    var now = DateTime.UtcNow;
+    if (!this.Active) { return this.Name + " is not on sale."; }
+    if (this.OnSaleFrom != null && this.OnSaleFrom > now) { return this.Name + " goes on sale on " + this.OnSaleFrom!.Value.ToString("d MMMM yyyy") + "."; }
+    if (this.OnSaleUntil != null && this.OnSaleUntil <= now) { return this.Name + " is no longer on sale."; }
+    if (quantity < 1) { return "Choose how many."; }
+    if (quantity > this.MaxPerPurchase) { return "At most " + this.MaxPerPurchase + " at a time."; }
+    if (this.Places != null) {
+      var left = this.Places!.Value - this.Held();
+      if (left <= 0) { return this.Name + " is sold out."; }
+      if (quantity > left) { return "Only " + left + " left of " + this.Name + "."; }
+    }
+    return "";
+  }
+
+  /// How many are left of this offer, or null when there is no limit.
+  public int? PlacesLeft() { return this.Places == null ? null : Math.Max(0, this.Places!.Value - this.Held()); }
+}

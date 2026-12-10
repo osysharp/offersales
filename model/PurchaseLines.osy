@@ -1,0 +1,28 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+/// A titled list of purchases, each line with the actions the caller's template adds.
+[Composable, Part]
+internal component PurchaseLines(string title, List<PurchaseLine> lines, string empty) {
+  render {
+    Stack(gap: 2) {
+      SectionLabel(title);
+      Stack(gap: 0, bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, overflow: Overflow.Hidden, role: (lines.Count == 0) ? UiRole.Group : UiRole.List, label: title) {
+        if (lines.Count == 0) { Box(p: 4) { Text(empty, color: Colors.TextMuted); } }
+        foreach (var l in lines) {
+          Row(gap: 3, align: Align.Center, wrap: Wrapping.Wrap, px: 4, py: 3, borderBW: 1, border: Colors.Border, role: UiRole.ListItem, label: l.Number) {
+            Stack(gap: 0, grow: 1, minW: "0") {
+              Text(l.What + " · " + l.Amount, fontWeight: FontWeight.Medium);
+              Text(l.Number + " · " + l.When + " · " + l.Method + (l.For != l.Buyer ? " · for " + l.For : "") + (l.Refunded != "" ? " · " + l.Refunded : ""),
+                   fontSize: FontSize.Caption, color: Colors.TextMuted);
+            }
+            Badge(l.Status, tone: l.State == PurchaseState.Paid ? Tone.Success : l.State == PurchaseState.Failed || l.State == PurchaseState.Cancelled ? Tone.Danger
+                               : l.State == PurchaseState.Pending ? Tone.Warning : Tone.Ghost);
+            Slot(l);
+          }
+        }
+      }
+    }
+  }
+}

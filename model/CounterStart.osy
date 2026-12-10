@@ -1,0 +1,9 @@
+namespace Osysharp.OfferSales;
+
+/// What the counter shows once a device payment has begun.
+public class CounterStart {
+  public Purchase Purchase = null!;
+  /// A short-lived link to the picture the customer scans with their phone — "" when there is nothing to scan.
+  public string QrUrl = "";
+  public string Instructions = "";
+}

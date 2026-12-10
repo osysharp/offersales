@@ -1,0 +1,5 @@
+namespace Osysharp.OfferSales;
+
+/// THE SEAM — who gives money back. Whoever manages the offers, until the app says otherwise:
+/// `policy RefundsPurchases => IsManager || IsDeskLead;`.
+virtual policy RefundsPurchases => ManagesOffers;

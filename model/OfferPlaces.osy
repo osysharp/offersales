@@ -1,0 +1,35 @@
+namespace Osysharp.OfferSales;
+
+/// How many of an offer are held or sold — one row per offer with places, made by its first purchase. Moved only by
+/// `Hold` (a buyer's purchase, the counter's sale) and given back by `GiveBack` (the purchase's own life), never by hand; two
+/// purchases racing for the last place cannot both hold it (`[ConcurrencyCheck]`).
+[ConcurrencyCheck]
+public entity OfferPlaces {
+  [Required, Unique, Immutable] Offer Offer;
+  [Min(0)] int Held = 0;
+
+  security {
+    allow read when IsAnonymous || IsAuthenticated;
+    allow create, update when IsAuthenticated;
+    deny create except via Hold;
+    deny update Held except via Hold, GiveBack;
+  }
+
+  /// Hold `quantity` places of `offer` for a purchase — refused, with the reason, when there are not that many left.
+  [Server, Authorize(IsAuthenticated)]
+  internal static void Hold(Osysharp.OfferSales.Offer offer, int quantity) {
+    if (offer.Places == null) { return; }
+    var row = OfferPlaces.FirstOrDefault(x => x.Offer == offer);
+    var held = row == null ? 0 : row.Held;
+    if (held + quantity > offer.Places!.Value) { throw new ValidationException(offer.Refusal(quantity)); }
+    if (row == null) { new OfferPlaces { Offer = offer, Held = quantity }; } else { row.Held = held + quantity; }
+  }
+
+  /// Give `quantity` places of `offer` back — a purchase lapsed, was cancelled or refunded in full. Run by the purchase's
+  /// own life (`PurchaseLife`) alone, as the system — its steps are the only callers.
+  [Server, Authorize(RefundsPurchases)]
+  internal static void GiveBack(Osysharp.OfferSales.Offer offer, int quantity) {
+    var row = OfferPlaces.FirstOrDefault(x => x.Offer == offer);
+    if (row != null) { row.Held = Math.Max(0, row.Held - quantity); }
+  }
+}

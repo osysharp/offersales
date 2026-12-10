@@ -1,0 +1,7 @@
+namespace Osysharp.OfferSales;
+
+/// A purchase was paid — exactly once, however the money arrived: the provider confirmed it, its event came in, staff
+/// marked a transfer received, or it was taken at the counter. Hand over what was bought here:
+/// `[On] void HandOver(PurchasePaid e) { … e.Purchase.For … }`.
+[Event("Purchase paid")]
+public sealed class PurchasePaid { public Purchase Purchase; }

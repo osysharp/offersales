@@ -1,0 +1,74 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+/// The offers — every one, on sale or not — with their price, places and sale window, and changing one. An offer of a
+/// kind the app declares (a tour, a pass) is added where the app adds it; a plain offer can be added here. In a test:
+/// `Ui.Click("Change", within: "Day ticket")`.
+[Composable]
+[Authorize(ManagesOffers)]
+public component OffersDesk() {
+  List<Offer> offers = [];
+  Guid editing = Guid.Empty;
+  bool adding = false;
+  string key = "";
+  string name = "";
+  string description = "";
+  decimal price = 0m;
+  int places = 0;
+  bool active = true;
+  string done = "";
+  string problem = "";
+
+  on mount { Load(); }
+  action Load() { offers = Offer.OrderBy(o => o.SortOrder).ThenBy(o => o.Name).Take(200).ToList(); }
+  action Edit(Offer o) { editing = o.Id; adding = false; name = o.Name; description = o.Description; price = o.Price / 100m; places = o.Places ?? 0; active = o.Active; problem = ""; }
+  action Add() { editing = Guid.Empty; adding = true; key = ""; name = ""; description = ""; price = 0m; places = 0; active = true; problem = ""; }
+  action Stop() { editing = Guid.Empty; adding = false; }
+  action Save() {
+    problem = "";
+    try {
+      var o = adding ? new Offer { Key = key.Trim().ToLower(), Name = name.Trim(), SortOrder = offers.Count + 1 } : Offer.Single(x => x.Id == editing);
+      o.Name = name.Trim(); o.Description = description.Trim(); o.Price = (long)Math.Round(price * 100m); o.Places = places > 0 ? places : null; o.Active = active;
+      UnitOfWork.Commit();
+      done = $"{o.Name} is saved."; Stop(); Load();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 4) {
+      Row(gap: 2, justify: Justify.End) { Button("Add an offer", onPress: Add, tone: Tone.Primary, size: Size.Sm); }
+      if (done != "") { Alert(done, tone: Tone.Success); }
+      Stack(gap: 0, bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, overflow: Overflow.Hidden, role: UiRole.List, label: "Offers") {
+        foreach (var o in offers) {
+          Row(gap: 3, align: Align.Center, wrap: Wrapping.Wrap, px: 4, py: 3, borderBW: 1, border: Colors.Border, role: UiRole.ListItem, label: o.Name) {
+            Stack(gap: 0, grow: 1, minW: "0") {
+              Text(o.Name, fontWeight: FontWeight.Medium, color: o.Active ? Colors.OnSurface : Colors.TextMuted);
+              Text(o.Key + " · " + (o.Price == 0 ? "Free" : (o.Price / 100m).ToString("0.00")) + (o.Places == null ? "" : " · " + o.Places + " places")
+                   + (o.OnSaleFrom != null && o.OnSaleFrom > DateTime.UtcNow ? " · on sale from " + o.OnSaleFrom!.Value.ToString("d MMM") : "")
+                   + (o.Active ? "" : " · off sale"), fontSize: FontSize.Caption, color: Colors.TextMuted);
+            }
+            Button("Change", onPress: () => Edit(o), size: Size.Sm, tone: Tone.Ghost);
+          }
+        }
+      }
+    }
+    if (adding || editing != Guid.Empty) {
+      Dialog(adding ? "Add an offer" : "Change " + name, onDismiss: Stop) {
+        if (adding) { Field("Key", value: key, hint: "Short and stable — code refers to it."); }
+        Field("Name", value: name);
+        Field("Description", value: description);
+        Row(gap: 3, wrap: Wrapping.Wrap) {
+          Box(w: "200px") { DecimalField("Price", value: price, min: 0m); }
+          Box(w: "200px") { NumberField("Places", value: places, min: 0, hint: "0: no limit."); }
+        }
+        Switch("On sale", value: active);
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Row(gap: 2, justify: Justify.End) {
+          Button("Cancel", onPress: Stop, tone: Tone.Ghost);
+          Button("Save", onPress: Save, tone: Tone.Primary);
+        }
+      }
+    }
+  }
+}

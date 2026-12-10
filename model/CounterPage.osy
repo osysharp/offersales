@@ -1,0 +1,14 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+[Route("/staff/counter")] [Layout(WorkspaceFrame)] [Authorize(SellsAtCounter)] [Render(CSR)] [Title("Counter")]
+[Nav("Counter", Order = 42)]
+public component CounterPage() {
+  render {
+    Stack(gap: 6, w: "100%", maxW: "1200px") {
+      PageHead("Counter", subtitle: "Sell in person, and mark a transfer or a pay-at-the-desk received.");
+      CounterSale();
+    }
+  }
+}

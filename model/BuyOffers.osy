@@ -1,0 +1,77 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Identity;
+using Osysharp.Ui;
+
+/// The offers on sale, each with Buy: how many, for whom (yourself, or somebody you buy for), and how to pay — then to
+/// the provider, or the instructions for a transfer. In a test: `Ui.Click("Buy", within: "Day ticket")`.
+[Composable]
+[Authorize]
+public component BuyOffers() {
+  List<OfferCard> offers = [];
+  List<PaymentChoice> ways = [];
+  List<Principal> people = [];
+  OfferCard? buying = null;
+  int quantity = 1;
+  Principal? forPerson = null;
+  PaymentChoice? way = null;
+  string problem = "";
+  PurchaseLine? done = null;
+  string instructions = "";
+
+  on mount { offers = OfferCard.OnSale(); ways = PaymentChoice.Available(); people = OfferRecipients.ForCaller(); }
+  action Start(OfferCard o) { buying = o; quantity = 1; forPerson = people.Count > 0 ? people[0] : null; way = ways.Count > 0 ? ways[0] : null; problem = ""; }
+  action Stop() { buying = null; }
+  action Buy() {
+    problem = "";
+    if (buying!.Price != "Free" && way == null) { problem = "Choose how to pay."; return; }
+    try {
+      var start = Purchase.Start(Offer.Single(o => o.Id == buying!.Id), way == null ? "" : way!.Key, forPerson, quantity);
+      if (start.RedirectUrl != "") { Navigation.Open(start.RedirectUrl, sameTab: true); return; }
+      done = PurchaseLine.OfPurchase(Purchase.Single(p => p.Id == start.Purchase.Id));
+      instructions = start.Instructions;
+      buying = null;
+      offers = OfferCard.OnSale();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 5) {
+      if (done != null) {
+        Stack(gap: 3) {
+          Alert(done!.State == PurchaseState.Paid ? "It is yours — receipt " + done!.Number + "." : "Receipt " + done!.Number + " waits for your payment.",
+                tone: done!.State == PurchaseState.Paid ? Tone.Success : Tone.Warning);
+          if (instructions != "") { Box(p: 4, bg: Colors.Warning.Subtle, rounded: Radius.Md, role: UiRole.Region, label: "How to pay") { Text(instructions); } }
+        }
+      }
+      if (offers.Count == 0) { EmptyState("Nothing is on sale right now", body: "Come back soon."); }
+      Row(gap: 4, wrap: Wrapping.Wrap, align: Align.Stretch) {
+        foreach (var o in offers) {
+          Stack(gap: 2, p: 5, w: Layout.AtLeast(Tablet) ? "300px" : "100%", bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, role: UiRole.ListItem, label: o.Name) {
+            Text(o.Name, fontSize: FontSize.Heading, fontWeight: FontWeight.Semibold);
+            if (o.Description != "") { Text(o.Description, color: Colors.TextSecondary); }
+            Row(gap: 2, align: Align.Center) {
+              Text(o.Price, fontSize: FontSize.Heading, grow: 1);
+              if (o.Left != "") { Badge(o.Left, tone: o.SoldOut ? Tone.Danger : Tone.Ghost); }
+            }
+            Button(o.SoldOut ? "Sold out" : "Buy", onPress: () => Start(o), tone: Tone.Primary, disabled: o.SoldOut);
+          }
+        }
+      }
+    }
+    if (buying != null) {
+      Dialog("Buy " + buying!.Name, onDismiss: Stop, subtitle: buying!.Price + (buying!.Left != "" ? " · " + buying!.Left : "")) {
+        Box(w: "160px") { NumberField("How many", value: quantity, min: 1, max: buying!.MaxPerPurchase); }
+        if (people.Count > 1) { Dropdown("For", value: forPerson, options: people) { p => Text(p.DisplayName ?? ""); } }
+        if (buying!.Price != "Free") {
+          RadioGroup("How to pay", value: way, options: ways) { w => Text(w.Label + (w.Description != "" ? " — " + w.Description : "")); }
+        }
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Row(gap: 2, justify: Justify.End) {
+          Button("Cancel", onPress: Stop, tone: Tone.Ghost);
+          Button(buying!.Price == "Free" ? "Take it" : "Continue to payment", onPress: Buy, tone: Tone.Primary);
+        }
+      }
+    }
+  }
+}

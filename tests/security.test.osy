@@ -8,11 +8,11 @@ using Osysharp.OfferSales;
 [Test(Museum)]
 [runas(Oli)]
 void a_visitor_reads_their_own_purchases_and_nobody_elses() {
-  StartPurchase(Of("day"), "card");
-  runas(Vera) { StartPurchase(Of("day"), "card"); StartPurchase(Of("day"), "card", Kim); }
+  Purchase.Start(Of("day"), "card");
+  runas(Vera) { Purchase.Start(Of("day"), "card"); Purchase.Start(Of("day"), "card", Kim); }
   Assert.Equal(1, Purchase.Count());
-  Assert.Equal(1, MyPurchases().Count);
-  runas(Kim) { Assert.Equal(1, MyPurchases().Count); }
+  Assert.Equal(1, PurchaseRecords.Mine().Count);
+  runas(Kim) { Assert.Equal(1, PurchaseRecords.Mine().Count); }
   runas(Fia) { Assert.Equal(3, Purchase.Count()); }
 }
 
@@ -20,7 +20,7 @@ void a_visitor_reads_their_own_purchases_and_nobody_elses() {
 [runas(Vera)]
 void nobody_writes_a_purchase_or_moves_one_past_the_kit() {
   Assert.Denied(() => { WritePurchase(Of("day"), Vera); UnitOfWork.Commit(); });
-  var p = StartPurchase(Of("day"), "card").Purchase;
+  var p = Purchase.Start(Of("day"), "card").Purchase;
   Assert.Denied(() => { SetRefunded(Bought(p), 1250); UnitOfWork.Commit(); });
   runas(Max) { Assert.Denied(() => { SetRefunded(Purchase.Single(x => x.Id == p.Id), 1250); UnitOfWork.Commit(); }); }
   // Its state is the purchase's own life's to move: setting it is refused where it is written, at compile time.
@@ -29,10 +29,10 @@ void nobody_writes_a_purchase_or_moves_one_past_the_kit() {
 [Test(Museum)]
 [runas(Vera)]
 void the_count_of_places_moves_only_with_a_sale_even_for_the_manager() {
-  StartPurchase(Of("tour-10"), "card");
+  Purchase.Start(Of("tour-10"), "card");
   Assert.Denied(() => { SetHeld(Of("tour-10"), 0); UnitOfWork.Commit(); });
   runas(Max) { Assert.Denied(() => { SetHeld(Of("tour-10"), 3); UnitOfWork.Commit(); }); }
-  Assert.Equal(1, HeldOf(Of("tour-10")));
+  Assert.Equal(1, Of("tour-10").Held());
 }
 
 [Test(Museum)]
@@ -60,4 +60,22 @@ void the_policies_answer_as_the_museum_says() {
   Assert.True(Security.Authorize(Fia, SellsAtCounter));
   Assert.True(Security.Authorize(Fia, TakesPayments));
   Assert.False(Security.Authorize(Vera, TakesPayments));
+}
+
+[Test(Museum)]
+[runas(Vera)]
+void the_desks_doors_refuse_a_visitor_and_the_desk_finds_her() {
+  var day = new DateOnly(2026, 5, 16);
+  Assert.Denied(() => CounterPerson.Find("Holm"));
+  Assert.Denied(() => CounterChoice.Available());
+  Assert.Denied(() => PurchaseLine.MadeBetween(day, day));
+  Assert.Denied(() => PurchaseRecords.FileLinkBetween(day, day));
+  runas(Fia) { Assert.Equal(["Vera Holm"], CounterPerson.Find("Vera").Select(p => p.Name).ToList()); }
+}
+
+[Test(Museum)]
+void somebody_with_no_account_reads_the_price_list_and_no_purchase_lines() {
+  // The museum shows its annual pass to signed-in people only (its security), so the public list leaves it out.
+  Assert.Equal(["Day ticket", "Guided tour, 10:00", "Late opening"], OfferCard.OnSale().Select(c => c.Name).ToList());
+  Assert.Denied(() => PurchaseLine.Mine());
 }

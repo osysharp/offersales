@@ -1,0 +1,37 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+/// The caller's purchases, each with its receipt; one not paid yet can be called off. In a test:
+/// `Ui.Click("Receipt", within: "R-000001")`.
+[Composable]
+[Authorize]
+public component MyPurchases() {
+  List<PurchaseLine> lines = [];
+  PurchaseLine? showing = null;
+  string done = "";
+  string problem = "";
+
+  on mount { Load(); }
+  action Load() { lines = PurchaseLine.Mine(); }
+  action Show(PurchaseLine l) { showing = l; }
+  action CallOff(PurchaseLine l) {
+    try { Purchase.Single(p => p.Id == l.Id).Cancel(); done = $"{l.Number} is called off."; Load(); } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 4) {
+      if (done != "") { Alert(done, tone: Tone.Success); }
+      if (problem != "") { Alert(problem, tone: Tone.Danger); }
+      PurchaseLines("Purchases", lines, "You have not bought anything yet.") { l =>
+        Row(gap: 2) {
+          Button("Receipt", onPress: () => Show(l), size: Size.Sm, tone: Tone.Ghost);
+          if (l.CanCancel) { Button("Call off", onPress: () => CallOff(l), size: Size.Sm, tone: Tone.Ghost); }
+        }
+      }
+    }
+    if (showing != null) {
+      Dialog("Receipt " + showing!.Number, onDismiss: () => { showing = null; }) { PurchaseReceipt(showing!); }
+    }
+  }
+}

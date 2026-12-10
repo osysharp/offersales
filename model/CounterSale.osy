@@ -1,0 +1,117 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Identity;
+using Osysharp.Ui;
+
+/// Sell in person: choose the offer, find the person, how many and how they pay — money in hand recorded at once, a
+/// reader or a QR code asked until it is paid — and the purchases waiting for a transfer or a pay-at-the-desk. In a
+/// test: `Ui.Fill("Find a person", "oli"); Ui.Click("Find"); Ui.Click("Oli Brandt", within: "People found")`.
+[Composable]
+[Authorize(SellsAtCounter)]
+public component CounterSale() {
+  List<Offer> offers = [];
+  List<CounterChoice> ways = [];
+  Offer? offer = null;
+  string search = "";
+  List<CounterPerson> found = [];
+  CounterPerson? person = null;
+  int quantity = 1;
+  CounterChoice? way = null;
+  decimal discount = 0m;
+  string reason = "";
+  string done = "";
+  string problem = "";
+  PurchaseLine? sold = null;
+  Guid waitingFor = Guid.Empty;
+  string waitingText = "";
+  string qr = "";
+  List<PurchaseLine> waiting = [];
+
+  on mount { offers = OfferShelf.OnSale(); ways = CounterChoice.Available(); LoadWaiting(); }
+  action LoadWaiting() {
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    waiting = PurchaseLine.MadeBetween(today.AddDays(-14), today).Where(l => l.CanMarkPaid).ToList();
+  }
+  action Find() { found = CounterPerson.Find(search); }
+  action Pick(CounterPerson p) { person = p; }
+  action Sell() {
+    problem = ""; done = "";
+    if (offer == null) { problem = "Choose what they buy."; return; }
+    if (person == null) { problem = "Find who it is for."; return; }
+    if (way == null) { problem = "Choose how they pay."; return; }
+    try {
+      var o = Offer.Single(x => x.Id == offer!.Id);
+      var p = Principal.Single(x => x.Id == person!.Id);
+      if (way!.ByDevice) {
+        var start = Purchase.StartAtCounter(o, p, way!.Key, quantity, (long)Math.Round(discount * 100m), reason);
+        waitingFor = start.Purchase.Id; waitingText = start.Instructions; qr = start.QrUrl;
+        return;
+      }
+      sold = PurchaseLine.OfPurchase(Purchase.SellAtCounter(o, p, way!.Key, quantity, (long)Math.Round(discount * 100m), reason));
+      done = $"Sold — receipt {sold!.Number}."; discount = 0m; reason = ""; offers = OfferShelf.OnSale();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+  action Check() {
+    try {
+      var p = Purchase.Single(x => x.Id == waitingFor).CheckAtCounter();
+      if (p.State == PurchaseState.Paid) { sold = PurchaseLine.OfPurchase(p); done = $"Paid — receipt {p.Number}."; waitingFor = Guid.Empty; offers = OfferShelf.OnSale(); }
+      else { waitingText = p.Message == "" ? waitingText : p.Message; }
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+  action Abandon() {
+    try { Purchase.Single(x => x.Id == waitingFor).Cancel("Called off at the counter."); } catch (Exception ex) { problem = ex.Message; }
+    waitingFor = Guid.Empty;
+  }
+  action MarkPaid(PurchaseLine l) {
+    try { Purchase.Single(x => x.Id == l.Id).MarkPaid(); done = $"{l.Number} is paid."; LoadWaiting(); } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 6) {
+      if (done != "") { Alert(done, tone: Tone.Success); }
+      if (problem != "") { Alert(problem, tone: Tone.Danger); }
+      Row(gap: 5, align: Align.Start, wrap: Wrapping.Wrap, w: "100%") {
+        Stack(gap: 4, grow: 1, minW: Layout.AtLeast(Laptop) ? "420px" : "0", w: Layout.AtLeast(Laptop) ? "auto" : "100%",
+              p: 5, bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, role: UiRole.Region, label: "Sale") {
+          Dropdown("What", value: offer, options: offers, placeholder: "Choose") { o => Text(o.Name + " · " + (o.Price / 100m).ToString("0.00")); }
+          Row(gap: 2, align: Align.End) {
+            Box(grow: 1, minW: "0") { SearchField("Find a person", value: search) { } }
+            Button("Find", onPress: Find, size: Size.Sm);
+          }
+          if (found.Count > 0) {
+            Stack(gap: 0, role: UiRole.List, label: "People found") {
+              foreach (var f in found) {
+                Pressable(onClick: () => Pick(f), label: f.Name, role: UiRole.ListItem, current: person != null && person!.Id == f.Id) {
+                  Box(px: 3, py: 2, borderBW: 1, border: Colors.Border, bg: person != null && person!.Id == f.Id ? Colors.Primary.Subtle : Colors.Surface) { Text(f.Name); }
+                }
+              }
+            }
+          }
+          if (person != null) { Text("For " + person!.Name, fontWeight: FontWeight.Medium); }
+          Row(gap: 3, wrap: Wrapping.Wrap) {
+            Box(w: "140px") { NumberField("How many", value: quantity, min: 1, max: 100); }
+            Box(w: "200px") { DecimalField("Off the price", value: discount, min: 0m); }
+            Box(grow: 1, minW: "200px") { Field("Why", value: reason, placeholder: "When something is taken off"); }
+          }
+          RadioGroup("How they pay", value: way, options: ways) { w => Text(w.Label); }
+          Row(gap: 2, justify: Justify.End) { Button("Sell", onPress: Sell, tone: Tone.Primary); }
+        }
+        Stack(gap: 4, w: Layout.AtLeast(Laptop) ? "380px" : "100%", shrink: 0) {
+          if (sold != null) { PurchaseReceipt(sold!); }
+          PurchaseLines("Waiting to be paid", waiting, "Nothing waits for a transfer or the desk.") { l =>
+            Button("Mark paid", onPress: () => MarkPaid(l), size: Size.Sm, tone: Tone.Primary);
+          }
+        }
+      }
+    }
+    if (waitingFor != Guid.Empty) {
+      Dialog("Waiting for the payment", onDismiss: Abandon, subtitle: waitingText) {
+        if (qr != "") { Image(src: qr, alt: "Code to pay", w: "240px", maxW: "100%", aspectRatio: "1 / 1"); }
+        Row(gap: 2, justify: Justify.End) {
+          Button("Call it off", onPress: Abandon, tone: Tone.Ghost);
+          Button("Check", onPress: Check, tone: Tone.Primary);
+        }
+      }
+    }
+  }
+}

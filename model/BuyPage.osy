@@ -1,0 +1,28 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+// The kit's pages, served at its routes in every app that uses it — in the app's own shell and theme:
+//
+//     /buy                                 BuyPage               what is on sale; buy for yourself or somebody you buy for
+//     /purchases                           MyPurchasesPage       your purchases and their receipts
+//     /purchases/{reference}/{token}       PurchaseReturnPage    where a provider sends the buyer back
+//     /staff/counter                       CounterPage           sell in person
+//     /staff/sales                         SalesPage             the takings, every purchase, refunds, the export
+//     /staff/offers                        OffersPage            the offers, their prices, places and sale windows
+//
+// ⚑ AN APP TAKES ONE OVER by declaring a component of the same name — with a `[Route]` of its own it is served there
+//   instead; without one, the address is not served. The parts (`OfferPriceList`, `BuyOffers`, `MyPurchases`,
+//   `CounterSale`, `SalesDesk`, `OffersDesk`) are `[Composable]`: place them on a page of your own — `OfferPriceList`
+//   on a public landing page. Every colour, face and size is a theme token, so a look re-skins them.
+
+[Route("/buy")] [Layout(WorkspaceFrame)] [Authorize] [Render(CSR)] [Title("Buy")]
+[Nav("Buy", Order = 40)]
+public component BuyPage() {
+  render {
+    Stack(gap: 6, w: "100%", maxW: "1000px") {
+      PageHead("Buy", subtitle: "Tickets, passes and packs — for you, or for somebody you buy for.");
+      BuyOffers();
+    }
+  }
+}

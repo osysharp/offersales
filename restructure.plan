@@ -1,0 +1,251 @@
+# restructure.plan — Osysharp.OfferSales
+# Written by `osy restructure --plan`. It changes no source: review it in a diff, then choose
+#   a home: add `pin <Name> -> <Type>` under "pins";
+#   a name: edit the third column of its line in the rename list;
+#   a class or an actor stays a type where it is: add `keep <Name>` under "pins";
+#   a narrower member: add `private <Name>` or `internal <Name>` under "pins" (the tool never narrows by itself).
+# Run `osy restructure --plan` again: it keeps your lines and checks each one.
+# `osy restructure --apply` moves exactly the rows below, and refuses a plan the code no longer gives.
+#
+# folder: the whole package
+# 88 declarations: 42 given a home (14 as instance members, 1 beside their type), 0 tied, 0 with no home, 46 stay.
+# names: 34 renamed, 0 need a name, 7 keep theirs.
+
+## dependents — 6 projects use the package: read for what they name, rewritten by --apply, checked and tested with it
+../offer-sales-memberships            package
+../offer-sales-memberships/tests      app
+../offer-sales-prepaid-credits        package
+../offer-sales-prepaid-credits/tests  app
+../privacy-offer-sales                package
+../privacy-offer-sales/tests          app
+
+## docs — 2 pages read, 5 osy samples: rewritten by --apply through the same map; a part of a sample that does not parse is left as it is
+../../Docs/reference/ui/offer-sales-kit.md
+README.md
+# left untouched, does not parse as Osy#: ../../Docs/reference/ui/offer-sales-kit.md:53
+# left untouched, does not parse as Osy#: README.md:45
+
+## prose that may name a moved declaration — bare words, not rewritten: read each, and rewrite the ones that mean it
+# model/Purchases.osy:79: Money
+
+## homes — name, kind, home, as; why; how many references name it
+ApplyOfferSalesEvents    function  -> OfferPayments       static              # pinned · 5 references in 2 files
+ApplyRefund              function  -> Purchase            instance (p)        # first parameter · 2 references in 1 file
+CancelPurchase           function  -> Purchase            instance (purchase) # first parameter · 4 references in 2 files
+CheckCounterPurchase     function  -> Purchase            instance (purchase) # first parameter · 5 references in 3 files
+ConfirmPurchase          function  -> Purchase            static              # returns its type · 14 references in 6 files
+CounterAmount            function  -> Offer               instance (offer)    # first parameter · 2 references in 1 file
+CounterChoices           function  -> CounterChoice       static              # pinned · 2 references in 2 files
+ErasePurchasesOf         function  -> PurchaseRecords     static              # pinned · 3 references in 3 files
+FindBuyers               function  -> CounterPerson       static              # pinned · 1 reference in 1 file
+HeldOf                   function  -> Offer               instance (offer)    # first parameter · 8 references in 4 files
+HoldPlaces               function  -> OfferPlaces         static              # named in OfferPlaces's security · 5 references in 3 files
+MarkPurchasePaid         function  -> Purchase            instance (purchase) # first parameter · 9 references in 4 files
+Money                    function  -> SalesWords          static              # pinned · 13 references in 3 files
+MyPurchaseLines          function  -> PurchaseLine        static              # pinned · 1 reference in 1 file
+NewPurchaseReference     function  -> Purchase            static              # its users · 3 references in 2 files
+OfferCardOf              function  -> OfferCard           static              # pinned · 1 reference in 1 file
+OfferCards               function  -> OfferCard           static              # pinned · 3 references in 1 file
+OfferRefusal             function  -> Offer               instance (offer)    # first parameter · 4 references in 3 files
+OfferSalesPaymentEvents  function  -> OfferPayments       static              # pinned · no references
+OfferSalesProvider       function  -> OfferPayments       static              # pinned · 6 references in 2 files
+OfferSalesRecipients     function  -> OfferRecipients     static              # pinned · 3 references in 2 files
+OffersOnSale             function  -> OfferShelf          static              # pinned · 6 references in 3 files
+PaymentChoices           function  -> PaymentChoice       static              # pinned · 2 references in 2 files
+PerPersonRefusal         function  -> Offer               instance (offer)    # first parameter · 3 references in 2 files
+PlacesLeft               function  -> Offer               instance (offer)    # first parameter · 2 references in 2 files
+PurchaseLineOf           function  -> PurchaseLine        static              # pinned · 6 references in 2 files
+PurchaseLinesBetween     function  -> PurchaseLine        static              # pinned · 2 references in 1 file
+PurchasesBetween         function  -> PurchaseRecords     static              # pinned · 3 references in 2 files
+PurchasesCsv             function  -> PurchaseRecords     static              # pinned · 3 references in 2 files
+PurchasesFileLink        function  -> PurchaseRecords     static              # pinned · 1 reference in 1 file
+RefundPurchase           function  -> PurchaseRefund      static              # named in PurchaseRefund's security · 19 references in 6 files
+RefundableOf             function  -> Purchase            instance (purchase) # first parameter · 2 references in 2 files
+RefundsOf                function  -> Purchase            instance (purchase) # first parameter · 1 reference in 1 file
+RefundsThrough           function  -> Purchase            instance (purchase) # first parameter · 1 reference in 1 file
+ReturnPlaces             function  -> OfferPlaces         static              # named in OfferPlaces's security · 3 references in 3 files
+SellAtCounter            function  -> Purchase            static              # named in Purchase's security · 19 references in 8 files
+StartCounterPurchase     function  -> Purchase            static              # named in Purchase's security · 5 references in 4 files
+StartPurchase            function  -> Purchase            static              # named in Purchase's security · 44 references in 10 files
+TakePurchasePayment      function  -> Purchase            instance (p)        # first parameter · 1 reference in 1 file
+TakingsBetween           function  -> Takings             static              # pinned · 3 references in 2 files
+UntilLapse               function  -> Purchase            instance (p)        # first parameter · 2 references in 1 file
+
+## beside — a workflow stays its own type, in its tracked entity's file
+PurchaseLife             workflow  -> Purchase            # it tracks Purchase; a workflow stays its own type
+
+## files — each goes to a file of its own, named after it, beside the one it leaves (the layout: a file is about one thing)
+PaymentChoice            class     -> model/PaymentChoice.osy # from model/Buying.osy
+PurchaseStart            class     -> model/PurchaseStart.osy # from model/Buying.osy
+CounterChoice            class     -> model/CounterChoice.osy # from model/Counter.osy
+CounterStart             class     -> model/CounterStart.osy  # from model/Counter.osy
+IOfferSalesRecipients    interface -> model/IOfferSalesRecipients.osy # from model/Offers.osy
+OfferSalesSetup          class     -> model/OfferSalesSetup.osy # from model/Offers.osy
+Offer                    entity    -> model/Offer.osy         # from model/Offers.osy
+OfferPlaces              entity    -> model/OfferPlaces.osy   # from model/Offers.osy
+BuyPage                  component -> model/BuyPage.osy       # from model/Pages.osy
+MyPurchasesPage          component -> model/MyPurchasesPage.osy # from model/Pages.osy
+PurchaseReturnPage       component -> model/PurchaseReturnPage.osy # from model/Pages.osy
+CounterPage              component -> model/CounterPage.osy   # from model/Pages.osy
+SalesPage                component -> model/SalesPage.osy     # from model/Pages.osy
+OffersPage               component -> model/OffersPage.osy    # from model/Pages.osy
+OfferPriceList           component -> model/OfferPriceList.osy # from model/Pages.osy
+PurchaseReceipt          component -> model/PurchaseReceipt.osy # from model/Pages.osy
+BuyOffers                component -> model/BuyOffers.osy     # from model/Pages.osy
+MyPurchases              component -> model/MyPurchases.osy   # from model/Pages.osy
+PurchaseLines            component -> model/PurchaseLines.osy # from model/Pages.osy
+CounterSale              component -> model/CounterSale.osy   # from model/Pages.osy
+SalesDesk                component -> model/SalesDesk.osy     # from model/Pages.osy
+OffersDesk               component -> model/OffersDesk.osy    # from model/Pages.osy
+PurchaseState            enum      -> model/PurchaseState.osy # from model/Purchases.osy
+PurchaseChannel          enum      -> model/PurchaseChannel.osy # from model/Purchases.osy
+RefundStatus             enum      -> model/RefundStatus.osy  # from model/Purchases.osy
+PurchaseRefund           entity    -> model/PurchaseRefund.osy # from model/Purchases.osy
+PurchasePaid             class     -> model/PurchasePaid.osy  # from model/Purchases.osy
+PurchaseFailed           class     -> model/PurchaseFailed.osy # from model/Purchases.osy
+PurchaseCancelled        class     -> model/PurchaseCancelled.osy # from model/Purchases.osy
+PurchaseRefunded         class     -> model/PurchaseRefunded.osy # from model/Purchases.osy
+OfferCard                class     -> model/OfferCard.osy     # from model/Reads.osy
+PurchaseLine             class     -> model/PurchaseLine.osy  # from model/Reads.osy
+CounterPerson            class     -> model/CounterPerson.osy # from model/Reads.osy
+TakingsLine              class     -> model/TakingsLine.osy   # from model/Takings.osy
+
+## stays
+BuyOffers                component # a type of its own
+BuyPage                  component # a type of its own
+BuysFor                  policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+CounterChoice            class     # a class the plan gives members stays its own type
+CounterPage              component # a type of its own
+CounterPerson            class     # a class the plan gives members stays its own type
+CounterSale              component # a type of its own
+CounterStart             class     # kept a type of its own: your `keep` line
+IOfferSalesRecipients    interface # an interface stays its own type
+ManagesOffers            policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+MyPurchases              component # a type of its own
+MyPurchasesPage          component # a type of its own
+Offer                    entity    # a type of its own
+OfferCard                class     # a class the plan gives members stays its own type
+OfferPayments            class     # a class with behaviour stays its own type
+OfferPlaces              entity    # a type of its own
+OfferPriceList           component # a type of its own
+OfferRecipients          class     # a class with behaviour stays its own type
+OfferSalesSetup          class     # its full name is a stored key — `Osysharp.OfferSales.OfferSalesSetup.<Field>` keys the organization's policy rules and their exceptions — and no migration line renames one
+OfferShelf               class     # a class with behaviour stays its own type
+OffersDesk               component # a type of its own
+OffersPage               component # a type of its own
+PaymentChoice            class     # a class the plan gives members stays its own type
+Purchase                 entity    # a type of its own
+PurchaseCancelled        class     # its full name is a stored key — every event raised keeps `Osysharp.OfferSales.PurchaseCancelled`, and its webhook name is made from it — and no migration line renames one
+PurchaseChannel          enum      # an enum keeps its name and place (it may type a stored field)
+PurchaseFailed           class     # its full name is a stored key — every event raised keeps `Osysharp.OfferSales.PurchaseFailed`, and its webhook name is made from it — and no migration line renames one
+PurchaseLine             class     # a class the plan gives members stays its own type
+PurchaseLines            component # a type of its own
+PurchasePaid             class     # its full name is a stored key — every event raised keeps `Osysharp.OfferSales.PurchasePaid`, and its webhook name is made from it — and no migration line renames one
+PurchaseReceipt          component # a type of its own
+PurchaseRecords          class     # a class with behaviour stays its own type
+PurchaseRefund           entity    # a type of its own
+PurchaseRefunded         class     # its full name is a stored key — every event raised keeps `Osysharp.OfferSales.PurchaseRefunded`, and its webhook name is made from it — and no migration line renames one
+PurchaseReturnPage       component # a type of its own
+PurchaseStart            class     # kept a type of its own: your `keep` line
+PurchaseState            enum      # an enum keeps its name and place (it may type a stored field)
+RefundStatus             enum      # an enum keeps its name and place (it may type a stored field)
+RefundsPurchases         policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+SalesDesk                component # a type of its own
+SalesPage                component # a type of its own
+SalesWords               class     # a class with behaviour stays its own type
+SellsAtCounter           policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+TakesPayments            policy    # a virtual or supplied policy is answered by its top-level name; it stays (design §2.3)
+Takings                  class     # a class the plan gives members stays its own type
+TakingsLine              class     # kept a type of its own: your `keep` line
+
+## ties — nothing is guessed: each stays where it is until you pin it
+
+## no home — nothing ties it to one of the folder's types; it stays
+
+## could be instance — its first parameter is its home, but it is published by name, a saga undo calls it, it has overloads, a caller passes null or it is [JudgedFor] a parameter, so it stays static
+
+## could be private — every reference is inside its home; the tool never narrows, a reviewer may (`private <Name>` under "pins")
+ApplyRefund
+NewPurchaseReference
+OfferCardOf
+TakePurchasePayment
+UntilLapse
+
+## internal components — public, and drawn only by the package's own components: --apply writes `internal component` (a public component is the package's surface; draw it from an app, or name it in the package's docs, to keep it public)
+PurchaseLines            # drawn only by CounterSale, MyPurchases, SalesDesk
+
+## pins
+pin ApplyOfferSalesEvents -> OfferPayments
+pin CounterChoices -> CounterChoice
+pin ErasePurchasesOf -> PurchaseRecords
+pin FindBuyers -> CounterPerson
+pin Money -> SalesWords
+pin MyPurchaseLines -> PurchaseLine
+pin OfferCardOf -> OfferCard
+pin OfferCards -> OfferCard
+pin OfferSalesPaymentEvents -> OfferPayments
+pin OfferSalesProvider -> OfferPayments
+pin OfferSalesRecipients -> OfferRecipients
+pin OffersOnSale -> OfferShelf
+pin PaymentChoices -> PaymentChoice
+pin PurchaseLineOf -> PurchaseLine
+pin PurchaseLinesBetween -> PurchaseLine
+pin PurchasesBetween -> PurchaseRecords
+pin PurchasesCsv -> PurchaseRecords
+pin PurchasesFileLink -> PurchaseRecords
+pin TakingsBetween -> Takings
+keep CounterStart
+keep PurchaseStart
+keep TakingsLine
+internal ApplyRefund
+internal CounterAmount
+internal NewPurchaseReference
+internal OfferCardOf
+internal OfferSalesProvider
+internal PerPersonRefusal
+internal RefundsThrough
+internal TakePurchasePayment
+internal UntilLapse
+
+## rename list — old name, the tool's proposal, the name it gets. Edit the third column to choose another.
+ApplyOfferSalesEvents    OfferPayments.ApplyOfferSalesEvents    OfferPayments.ApplyEvents              # yours
+ApplyRefund              p.ApplyRefund                          p.ApplyRefund
+CancelPurchase           purchase.CancelPurchase                purchase.Cancel                        # needs a name: one word (candidate `Cancel`); yours
+CheckCounterPurchase     purchase.CheckCounter                  purchase.CheckAtCounter                # yours
+ConfirmPurchase          Purchase.ConfirmPurchase               Purchase.Confirm                       # needs a name: one word (candidate `Confirm`); yours
+CounterAmount            offer.CounterAmount                    offer.CounterAmount
+CounterChoices           CounterChoice.CounterChoices           CounterChoice.Available                # needs a name: empty; yours
+ErasePurchasesOf         PurchaseRecords.ErasePurchasesOf       PurchaseRecords.EraseOf                # yours
+FindBuyers               CounterPerson.FindBuyers               CounterPerson.Find                     # yours
+HeldOf                   offer.HeldOf                           offer.Held                             # yours
+HoldPlaces               OfferPlaces.HoldPlaces                 OfferPlaces.Hold                       # yours
+MarkPurchasePaid         purchase.MarkPaid                      purchase.MarkPaid
+Money                    SalesWords.Money                       SalesWords.Money
+MyPurchaseLines          PurchaseLine.MyPurchaseLines           PurchaseLine.Mine                      # needs a name: one word (candidate `My`); yours
+NewPurchaseReference     Purchase.NewReference                  Purchase.NewReference
+OfferCardOf              OfferCard.OfferCardOf                  OfferCard.OfOffer                      # needs a name: a lone preposition (`Of`); yours
+OfferCards               OfferCard.OfferCards                   OfferCard.OnSale                       # needs a name: empty; yours
+OfferRefusal             offer.OfferRefusal                     offer.Refusal                          # needs a name: one word (candidate `Refusal`); yours
+OfferSalesPaymentEvents  OfferPayments.SalesPaymentEvents       OfferPayments.ReceiveEvents            # yours
+OfferSalesProvider       OfferPayments.SalesProvider            OfferPayments.Provider                 # yours
+OfferSalesRecipients     OfferRecipients.SalesRecipients        OfferRecipients.ForCaller              # yours
+OffersOnSale             OfferShelf.OffersOnSale                OfferShelf.OnSale                      # yours
+PaymentChoices           PaymentChoice.PaymentChoices           PaymentChoice.Available                # needs a name: empty; yours
+PerPersonRefusal         offer.PerPersonRefusal                 offer.PerPersonRefusal
+PlacesLeft               offer.PlacesLeft                       offer.PlacesLeft
+PurchaseLineOf           PurchaseLine.PurchaseLineOf            PurchaseLine.OfPurchase                # needs a name: a lone preposition (`Of`); yours
+PurchaseLinesBetween     PurchaseLine.PurchaseLinesBetween      PurchaseLine.MadeBetween               # needs a name: a lone preposition (`Between`); yours
+PurchasesBetween         PurchaseRecords.PurchasesBetween       PurchaseRecords.MadeBetween            # yours
+PurchasesCsv             PurchaseRecords.PurchasesCsv           PurchaseRecords.CsvBetween             # yours
+PurchasesFileLink        PurchaseRecords.PurchasesFileLink      PurchaseRecords.FileLinkBetween        # yours
+RefundPurchase           PurchaseRefund.RefundPurchase          PurchaseRefund.Give                    # needs a name: the name of a field of its home (`Purchase`); yours
+RefundableOf             purchase.RefundableOf                  purchase.Refundable                    # yours
+RefundsOf                purchase.RefundsOf                     purchase.Refunds                       # yours
+RefundsThrough           purchase.RefundsThrough                purchase.RefundProvider                # yours
+ReturnPlaces             OfferPlaces.ReturnPlaces               OfferPlaces.GiveBack                   # yours
+SellAtCounter            Purchase.SellAtCounter                 Purchase.SellAtCounter
+StartCounterPurchase     Purchase.StartCounter                  Purchase.StartAtCounter                # yours
+StartPurchase            Purchase.StartPurchase                 Purchase.Start                         # needs a name: one word (candidate `Start`); yours
+TakePurchasePayment      p.TakePayment                          p.TakePayment
+TakingsBetween           Takings.TakingsBetween                 Takings.TakenBetween                   # needs a name: a lone preposition (`Between`); yours
+UntilLapse               p.UntilLapse                           p.UntilLapse

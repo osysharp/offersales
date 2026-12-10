@@ -1,0 +1,8 @@
+namespace Osysharp.OfferSales;
+
+/// Where a refund stands. ⚠ Appended, never inserted.
+public enum RefundStatus {
+  [Label("Requested")] Requested,
+  [Label("Refunded")] Done,
+  [Label("Failed")] Failed,
+}

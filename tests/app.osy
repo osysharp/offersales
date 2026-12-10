@@ -11,7 +11,7 @@ app OfferSalesKitTests {
   use Osysharp.UserAccounts@3;
   use Osysharp.Payments@0;
   use Osysharp.Csv@1;
-  use Osysharp.OfferSales@1;
+  use Osysharp.OfferSales@2;
   use Osysharp.Storage;
   use Osysharp.Ui;
   use Osysharp.Workflow;

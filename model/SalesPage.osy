@@ -1,0 +1,14 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+[Route("/staff/sales")] [Layout(WorkspaceFrame)] [Authorize(TakesPayments)] [Render(CSR)] [Title("Sales")]
+[Nav("Sales", Order = 43)]
+public component SalesPage() {
+  render {
+    Stack(gap: 6, w: "100%", maxW: "1280px") {
+      PageHead("Sales", subtitle: "What came in, every purchase, refunds — and the file for the books.");
+      SalesDesk();
+    }
+  }
+}

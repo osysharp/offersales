@@ -1,0 +1,18 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Identity;
+
+/// Somebody the counter can sell to.
+public class CounterPerson {
+  public Guid Id;
+  public string Name = "";
+
+  /// People whose name holds `text` — at most 20 — for the counter to sell to.
+  [Server, Authorize(SellsAtCounter)]
+  public static List<CounterPerson> Find(string text) {
+    if (text.Trim().Length < 2) { return []; }
+    var t = text.Trim().ToLower();
+    return Principal.Where(p => p.DisplayName != null && p.DisplayName.ToLower().Contains(t)).OrderBy(p => p.DisplayName).Take(20).ToList()
+      .Select(p => new CounterPerson { Id = p.Id, Name = p.DisplayName ?? "" }).ToList();
+  }
+}

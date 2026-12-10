@@ -1,0 +1,38 @@
+# Osysharp.OfferSales — changes
+
+## 2.0.0
+- Grouped into classes (`osy restructure`). Calls move:
+  - `ApplyOfferSalesEvents(…)` → `OfferPayments.ApplyEvents(…)`
+  - `CancelPurchase(purchase, …)` → `purchase.Cancel(…)`
+  - `CheckCounterPurchase(purchase)` → `purchase.CheckAtCounter()`
+  - `ConfirmPurchase(…)` → `Purchase.Confirm(…)`
+  - `CounterChoices()` → `CounterChoice.Available()`
+  - `ErasePurchasesOf(…)` → `PurchaseRecords.EraseOf(…)`
+  - `FindBuyers(…)` → `CounterPerson.Find(…)`
+  - `HeldOf(offer)` → `offer.Held()`
+  - `MarkPurchasePaid(purchase)` → `purchase.MarkPaid()`
+  - `MyPurchases()` (the function; the component `MyPurchases` keeps its name) → `PurchaseRecords.Mine()`
+  - `MyPurchaseLines()` → `PurchaseLine.Mine()`
+  - `OfferCards()` → `OfferCard.OnSale()`
+  - `OfferRefusal(offer, …)` → `offer.Refusal(…)`
+  - `OfferSalesPaymentEvents(…)` → `OfferPayments.ReceiveEvents(…)`
+  - `OfferSalesRecipients()` → `OfferRecipients.ForCaller()`
+  - `OffersOnSale()` → `OfferShelf.OnSale()`
+  - `PaymentChoices()` → `PaymentChoice.Available()`
+  - `PlacesLeft(offer)` → `offer.PlacesLeft()`
+  - `PurchaseLineOf(…)` → `PurchaseLine.OfPurchase(…)`
+  - `PurchaseLinesBetween(…)` → `PurchaseLine.MadeBetween(…)`
+  - `PurchasesBetween(…)` → `PurchaseRecords.MadeBetween(…)`
+  - `PurchasesCsv(…)` → `PurchaseRecords.CsvBetween(…)`
+  - `PurchasesFileLink(…)` → `PurchaseRecords.FileLinkBetween(…)`
+  - `RefundPurchase(…)` → `PurchaseRefund.Give(…)`
+  - `RefundableOf(purchase)` → `purchase.Refundable()`
+  - `RefundsOf(purchase)` → `purchase.Refunds()`
+  - `SellAtCounter(…)` → `Purchase.SellAtCounter(…)`
+  - `StartCounterPurchase(…)` → `Purchase.StartAtCounter(…)`
+  - `StartPurchase(…)` → `Purchase.Start(…)`
+  - `TakingsBetween(…)` → `Takings.TakenBetween(…)`
+- No longer public, so a project cannot call them: `ApplyRefund(…)`, `CounterAmount(…)`, `Money(…)`, `NewPurchaseReference()`, `OfferCardOf(…)`, `OfferSalesProvider(…)`, `PerPersonRefusal(…)`, `RefundsThrough(…)`, `TakePurchasePayment(…)`, `UntilLapse(…)`. They are the package's own now.
+- Doors the kit's pages ask from the browser are `[Server]` and say their guard: `OfferCard.OnSale()` (anyone), `PurchaseLine.OfPurchase(p)` and `PurchaseLine.Mine()` (signed in), `PurchaseLine.MadeBetween(…)` and `PurchaseRecords.FileLinkBetween(…)` (`TakesPayments`), `CounterChoice.Available()` and `CounterPerson.Find(…)` (`SellsAtCounter`).
+- Published tools, actions and actors keep their names: what calls them by name is unchanged.
+- A project moves when it bumps the kit: `use Osysharp.OfferSales@2;`, then the calls above.

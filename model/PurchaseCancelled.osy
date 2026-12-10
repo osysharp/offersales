@@ -1,0 +1,5 @@
+namespace Osysharp.OfferSales;
+
+/// A purchase that was never paid was cancelled, or lapsed. Its places are back on sale.
+[Event("Purchase cancelled")]
+public sealed class PurchaseCancelled { public Purchase Purchase; }

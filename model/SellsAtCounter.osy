@@ -1,0 +1,5 @@
+namespace Osysharp.OfferSales;
+
+/// THE SEAM — who sells in person: takes the money at a counter and records it, and marks a transfer or a
+/// pay-at-the-desk received. Nobody, until the app says: `policy SellsAtCounter => IsDesk;`.
+virtual policy SellsAtCounter => false;

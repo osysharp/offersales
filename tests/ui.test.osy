@@ -27,7 +27,7 @@ void a_visitor_buys_two_tickets_for_her_child_by_transfer_and_is_told_how_to_pay
 [Test(Museum)]
 [runas(Vera)]
 void back_from_the_card_provider_the_purchase_is_paid_and_the_receipt_shows() {
-  var p = StartPurchase(Of("day"), "card", null, 2).Purchase;
+  var p = Purchase.Start(Of("day"), "card", null, 2).Purchase;
   Ui.Viewport(1280, 900);
   Ui.SignInAs(Vera);
   Ui.Visit("/purchases/" + p.Reference + "/paid-" + p.Reference);
@@ -44,7 +44,7 @@ void back_from_the_card_provider_the_purchase_is_paid_and_the_receipt_shows() {
 [Test(Museum)]
 [runas(Fia)]
 void the_front_desk_sells_a_tour_for_cash_and_marks_a_transfer_received() {
-  runas(Vera) { StartPurchase(Of("annual"), "transfer"); }
+  runas(Vera) { Purchase.Start(Of("annual"), "transfer"); }
   Ui.Viewport(1440, 1000);
   Ui.SignInAs(Fia);
   Ui.Visit("/staff/counter");
@@ -87,12 +87,12 @@ void the_card_reader_waits_until_the_card_is_tapped() {
 [runas(Max)]
 void the_manager_reads_the_takings_and_refunds_part_of_a_sale() {
   runas(Fia) {
-    SellAtCounter(Of("day"), Oli, "Cash", 2);
-    SellAtCounter(Of("tour-10"), Vera, "Card on the terminal", 2);
+    Purchase.SellAtCounter(Of("day"), Oli, "Cash", 2);
+    Purchase.SellAtCounter(Of("tour-10"), Vera, "Card on the terminal", 2);
   }
   runas(Vera) {
-    var online = StartPurchase(Of("annual"), "card").Purchase;
-    ConfirmPurchase(online.Reference, "paid-" + online.Reference);
+    var online = Purchase.Start(Of("annual"), "card").Purchase;
+    Purchase.Confirm(online.Reference, "paid-" + online.Reference);
   }
   Ui.Viewport(1440, 1000);
   Ui.SignInAs(Max);

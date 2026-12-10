@@ -1,0 +1,7 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Identity;
+
+/// THE SEAM — whether the caller may buy for `holder`. The caller themself, until the app widens it — a parent for a
+/// child: `policy BuysFor(Principal holder) => holder == user || Guardianship.ActsForDependant(holder);`.
+virtual policy BuysFor(Principal holder) => holder == user;

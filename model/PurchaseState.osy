@@ -1,0 +1,14 @@
+namespace Osysharp.OfferSales;
+
+/// Where a purchase stands. ⚠ Appended, never inserted. `PurchaseLife` owns it.
+public enum PurchaseState {
+  /// Started and its places held, waiting for the money.
+  [Label("Waiting for payment")] Pending,
+  [Label("Paid")] Paid,
+  /// A payment was tried and did not go through — it may still be paid until it lapses.
+  [Label("Payment failed")] Failed,
+  /// Never paid: the buyer or the desk called it off, or it lapsed. Its places are back on sale.
+  [Label("Cancelled")] Cancelled,
+  [Label("Partly refunded")] PartlyRefunded,
+  [Label("Refunded")] Refunded,
+}

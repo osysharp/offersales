@@ -1,0 +1,25 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+/// The offers on sale as a price list — for anybody, signed in or not; a landing page places it.
+[Composable]
+[AllowAnonymous]
+public component OfferPriceList() {
+  List<OfferCard> offers = [];
+  on mount { offers = OfferCard.OnSale(); }
+  render {
+    Stack(gap: 0, bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, overflow: Overflow.Hidden, role: UiRole.List, label: "Prices") {
+      foreach (var o in offers) {
+        Row(gap: 3, align: Align.Center, px: 4, py: 3, borderBW: 1, border: Colors.Border, role: UiRole.ListItem, label: o.Name) {
+          Stack(gap: 0, grow: 1, minW: "0") {
+            Text(o.Name, fontWeight: FontWeight.Medium);
+            if (o.Description != "") { Text(o.Description, fontSize: FontSize.Caption, color: Colors.TextMuted); }
+          }
+          if (o.Left != "") { Badge(o.Left, tone: o.SoldOut ? Tone.Danger : Tone.Ghost); }
+          Text(o.Price, fontWeight: FontWeight.Semibold);
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,88 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+/// The takings for a period by way the money came in, every purchase in it, a refund (whole or in part), and the CSV.
+/// In a test: `Ui.Click("Refund", within: "R-000001")`.
+[Composable]
+[Authorize(TakesPayments)]
+public component SalesDesk() {
+  DateOnly? from = null;
+  DateOnly? to = null;
+  Takings takings = new Takings();
+  List<PurchaseLine> lines = [];
+  PurchaseLine? refunding = null;
+  decimal amount = 0m;
+  string reason = "";
+  string link = "";
+  string done = "";
+  string problem = "";
+
+  on mount {
+    var today = DateOnly.FromDateTime(DateTime.UtcNow);
+    from = today; to = today;
+    Load();
+  }
+  action Load() {
+    var a = from ?? DateOnly.FromDateTime(DateTime.UtcNow);
+    var b = to ?? a;
+    takings = Takings.TakenBetween(a, b);
+    lines = PurchaseLine.MadeBetween(a, b);
+    link = "";
+  }
+  action Export() { link = PurchaseRecords.FileLinkBetween(from ?? DateOnly.FromDateTime(DateTime.UtcNow), to ?? DateOnly.FromDateTime(DateTime.UtcNow)); }
+  action StartRefund(PurchaseLine l) { refunding = l; amount = 0m; reason = ""; problem = ""; }
+  action Refund() {
+    problem = "";
+    try {
+      PurchaseRefund.Give(Purchase.Single(p => p.Id == refunding!.Id), reason, (long)Math.Round(amount * 100m));
+      done = $"{refunding!.Number}: money given back."; refunding = null; Load();
+    } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 6) {
+      Row(gap: 3, align: Align.End, wrap: Wrapping.Wrap) {
+        Box(w: "200px") { DatePicker("From", value: from); }
+        Box(w: "200px") { DatePicker("To", value: to); }
+        Button("Show", onPress: Load, size: Size.Sm);
+        Button("Export as CSV", onPress: Export, size: Size.Sm, tone: Tone.Ghost);
+        if (link != "") { TextLink("Download the purchases", to: link); }
+      }
+      if (done != "") { Alert(done, tone: Tone.Success); }
+      Row(gap: 6, wrap: Wrapping.Wrap) {
+        Metric("sales", text: takings.Sales.ToString());
+        Metric("taken", text: takings.TakenText);
+        Metric("given back", text: takings.RefundedText);
+        Metric("net", text: takings.NetText);
+        Metric("waiting to be paid", text: takings.Waiting.ToString());
+      }
+      Stack(gap: 0, bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, overflow: Overflow.Hidden, role: (takings.Lines.Count == 0) ? UiRole.Group : UiRole.List, label: "Takings") {
+        foreach (var t in takings.Lines) {
+          Row(gap: 3, px: 4, py: 3, borderBW: 1, border: Colors.Border, role: UiRole.ListItem, label: t.Way) {
+            Text(t.Way, grow: 1, fontWeight: FontWeight.Medium);
+            Text(t.Sales + (t.Sales == 1 ? " sale" : " sales"), color: Colors.TextMuted);
+            Text(t.NetText, fontWeight: FontWeight.Semibold);
+          }
+        }
+        if (takings.Lines.Count == 0) { Box(p: 4) { Text("Nothing taken in this period.", color: Colors.TextMuted); } }
+      }
+      PurchaseLines("Purchases", lines, "No purchases in this period.") { l =>
+        Row(gap: 2) {
+          if (l.CanRefund) { Button("Refund", onPress: () => StartRefund(l), size: Size.Sm, tone: Tone.Ghost); }
+        }
+      }
+    }
+    if (refunding != null) {
+      Dialog("Refund " + refunding!.Number, onDismiss: () => { refunding = null; }, subtitle: refunding!.What + " · " + refunding!.Amount) {
+        DecimalField("How much", value: amount, min: 0m, hint: "0 gives back all that is left.");
+        Field("Why", value: reason);
+        if (problem != "") { Alert(problem, tone: Tone.Danger); }
+        Row(gap: 2, justify: Justify.End) {
+          Button("Cancel", onPress: () => { refunding = null; }, tone: Tone.Ghost);
+          Button("Give the money back", onPress: Refund, tone: Tone.Danger);
+        }
+      }
+    }
+  }
+}

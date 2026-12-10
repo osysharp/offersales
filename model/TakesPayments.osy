@@ -1,0 +1,5 @@
+namespace Osysharp.OfferSales;
+
+/// Whoever may record that money has arrived, or read every purchase: the counter's sellers, the managers, and whoever
+/// refunds. Built from the seams `SellsAtCounter`, `ManagesOffers` and `RefundsPurchases`.
+virtual policy TakesPayments => SellsAtCounter || ManagesOffers || RefundsPurchases;

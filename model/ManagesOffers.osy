@@ -1,0 +1,5 @@
+namespace Osysharp.OfferSales;
+
+/// THE SEAM — who looks after the offers: prices, sale windows and places, switching offers on and off — and reads every
+/// purchase. Nobody, until the app says: `policy ManagesOffers => IsManager;`.
+virtual policy ManagesOffers => false;

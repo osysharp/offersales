@@ -1,0 +1,18 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Identity;
+
+/// Who a buyer may buy for: themself, and whoever the app's `IOfferSalesRecipients` answer.
+public static class OfferRecipients {
+  /// The people the caller may buy for: themself first, then whoever every `IOfferSalesRecipients` the app has answers.
+  public static List<Principal> ForCaller() {
+    var me = CurrentPrincipal();
+    List<Principal> people = [me];
+    foreach (var source in App.Implementations<IOfferSalesRecipients>()) {
+      foreach (var p in source.RecipientsFor(me)) {
+        if (!people.Any(x => x.Id == p.Id)) { people.Add(p); }
+      }
+    }
+    return people;
+  }
+}

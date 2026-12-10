@@ -1,0 +1,27 @@
+namespace Osysharp.OfferSales;
+
+/// An offer as a card on the offers page.
+public class OfferCard {
+  public Guid Id;
+  public string Key = "";
+  public string Name = "";
+  public string Description = "";
+  public string Price = "";
+  /// "3 left", "Sold out", "" when there is no limit.
+  public string Left = "";
+  public bool SoldOut;
+  public int MaxPerPurchase = 10;
+
+  /// The offers on sale now, as cards — for anybody, signed in or not: a price list is public.
+  [Server, AllowAnonymous]
+  public static List<OfferCard> OnSale() {
+    return OfferShelf.OnSale().Select(o => OfOffer(o)).ToList();
+  }
+
+  internal static OfferCard OfOffer(Offer o) {
+    var left = o.PlacesLeft();
+    return new OfferCard { Id = o.Id, Key = o.Key, Name = o.Name, Description = o.Description, Price = o.Price == 0 ? "Free" : SalesWords.Money(o.Price),
+                           Left = left == null ? "" : left == 0 ? "Sold out" : left + " left", SoldOut = left == 0,
+                           MaxPerPurchase = o.MaxPerPurchase };
+  }
+}

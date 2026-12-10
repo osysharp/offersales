@@ -1,0 +1,59 @@
+namespace Osysharp.OfferSales;
+
+/// A purchase as a line, and as a receipt.
+public class PurchaseLine {
+  public Guid Id;
+  public string Number = "";
+  public string What = "";
+  public string For = "";
+  public string Buyer = "";
+  public string When = "";
+  public string Amount = "";
+  public PurchaseState State = PurchaseState.Pending;
+  public string Status = "";
+  public string Method = "";
+  public string Refunded = "";
+  public string Message = "";
+  public bool CanCancel;
+  public bool CanMarkPaid;
+  public bool CanRefund;
+  /// The receipt's lines: "2 × Day ticket  €25.00", "Discount (Student)  −€2.50", "VAT 9 % included  €2.06".
+  public List<string> Receipt = [];
+
+  /// Purchase `p` as a line for the caller: what they may do with it, and its receipt. A door the kit's pages ask from the
+  /// browser; `p` is read as the caller, so a purchase they may not read never reaches it.
+  [Server, Authorize(IsAuthenticated)]
+  public static PurchaseLine OfPurchase(Purchase p) {
+    var manual = OfferPayments.Provider(p.ProviderKey);
+    var line = new PurchaseLine {
+      Id = p.Id, Number = p.Number, What = (p.Quantity > 1 ? p.Quantity + " × " : "") + p.OfferName,
+      For = p.For == null ? "" : p.For.DisplayName ?? "", Buyer = p.Buyer == null ? "" : p.Buyer.DisplayName ?? "",
+      When = p.CreatedAt.ToString("d MMM yyyy, HH:mm"), Amount = SalesWords.Money(p.Amount), State = p.State, Status = p.State.Label,
+      Method = p.Channel.Label + " · " + p.MethodLabel, Refunded = p.Refunded > 0 ? SalesWords.Money(p.Refunded) + " refunded" : "",
+      Message = p.Message,
+      CanCancel = p.State == PurchaseState.Pending || p.State == PurchaseState.Failed,
+      CanMarkPaid = (p.State == PurchaseState.Pending || p.State == PurchaseState.Failed) && manual != null && manual!.IsManual && TakesPayments,
+      CanRefund = (p.State == PurchaseState.Paid || p.State == PurchaseState.PartlyRefunded) && RefundsPurchases,
+    };
+    line.Receipt.Add((p.Quantity > 1 ? p.Quantity + " × " : "") + p.OfferName + " · " + SalesWords.Money(p.UnitPrice * p.Quantity));
+    if (p.Discount > 0) { line.Receipt.Add("Discount" + (p.DiscountReason != "" ? " (" + p.DiscountReason + ")" : "") + " · −" + SalesWords.Money(p.Discount)); }
+    line.Receipt.Add("Total · " + SalesWords.Money(p.Amount));
+    if (p.TaxRate > 0) {
+      var tax = p.Amount - (long)Math.Round(p.Amount * 10000m / (10000m + p.TaxRate));
+      line.Receipt.Add("VAT " + (p.TaxRate / 100m).ToString("0.##") + " % included · " + SalesWords.Money(tax));
+    }
+    line.Receipt.Add(p.PaidAt == null ? p.State.Label : "Paid " + p.PaidAt!.Value.ToString("d MMM yyyy, HH:mm") + " · " + p.MethodLabel);
+    if (p.Refunded > 0) { line.Receipt.Add("Refunded · " + SalesWords.Money(p.Refunded)); }
+    return line;
+  }
+
+  /// The caller's purchases as lines.
+  [Server, Authorize(IsAuthenticated)]
+  public static List<PurchaseLine> Mine() { return PurchaseRecords.Mine().Select(p => OfPurchase(p)).ToList(); }
+
+  /// The purchases between two days as lines, for the desk.
+  [Server, Authorize(TakesPayments)]
+  public static List<PurchaseLine> MadeBetween(DateOnly from, DateOnly to) {
+    return PurchaseRecords.MadeBetween(from, to).Take(500).Select(p => OfPurchase(p)).ToList();
+  }
+}

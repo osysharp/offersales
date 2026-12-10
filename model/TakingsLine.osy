@@ -1,0 +1,12 @@
+namespace Osysharp.OfferSales;
+
+/// One line of the takings: a way the money came in.
+public class TakingsLine {
+  /// "Online · Card", "At the counter · Cash".
+  public string Way = "";
+  public int Sales;
+  public long Taken;
+  public long Refunded;
+  public long Net;
+  public string NetText = "";
+}

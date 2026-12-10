@@ -1,0 +1,21 @@
+namespace Osysharp.OfferSales;
+
+/// A way to pay, as the buyer chooses it.
+public class PaymentChoice {
+  public string Key = "";
+  public string Label = "";
+  public string Description = "";
+  /// Paid outside the app (a transfer, at the desk) and marked received by staff.
+  public bool IsManual;
+
+  /// The ways to pay that are set up, ready, and take the kit's currency — nothing else.
+  public static List<PaymentChoice> Available() {
+    var setup = App.Setting<OfferSalesSetup>();
+    List<PaymentChoice> choices = [];
+    foreach (var p in setup.Providers) {
+      if (!p.IsReady() || p.CurrencyRefusal(setup.Currency, setup.Country, setup.Currency) != "") { continue; }
+      choices.Add(new PaymentChoice { Key = p.Key, Label = p.Label, Description = p.Description, IsManual = p.IsManual });
+    }
+    return choices;
+  }
+}

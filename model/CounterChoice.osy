@@ -1,0 +1,20 @@
+namespace Osysharp.OfferSales;
+
+/// The ways the counter takes money: the methods it records by hand, then the providers' devices that are ready.
+public class CounterChoice {
+  public string Key = "";
+  public string Label = "";
+  /// Through a provider's device (a reader, a QR code) — the counter asks it until it is paid.
+  public bool ByDevice;
+
+  /// Every way the counter takes money now.
+  [Server, Authorize(SellsAtCounter)]
+  public static List<CounterChoice> Available() {
+    var setup = App.Setting<OfferSalesSetup>();
+    List<CounterChoice> choices = setup.CounterMethods.Select(m => new CounterChoice { Key = m, Label = m }).ToList();
+    foreach (var c in setup.CounterPayments) {
+      if (c.IsReady() && c.CounterCurrencyRefusal(setup.Currency) == "") { choices.Add(new CounterChoice { Key = c.Key, Label = c.Label, ByDevice = true }); }
+    }
+    return choices;
+  }
+}

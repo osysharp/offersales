@@ -1,0 +1,29 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Payments;
+
+/// How the app sells — `app.OfferSales = new OfferSalesSetup { … }`. Every member has a working default.
+[AppSetting("OfferSales")]
+public class OfferSalesSetup {
+  /// The ways to pay online, in the order offered. Unset: pay at the desk, which staff mark received.
+  public List<IPaymentProvider> Providers = [
+    new ManualPayment { Key = "desk", Label = "Pay at the desk", Description = "Pay when you arrive; the desk marks it paid." },
+  ];
+  /// Ways to take money in person through a provider — a card reader, a QR code the customer scans
+  /// (`Osysharp.Payments`' `ICounterPayment`).
+  public List<ICounterPayment> CounterPayments = [];
+  /// Ways of paying at the counter the seller records by hand — money in hand, a terminal this app does not run.
+  public List<string> CounterMethods = ["Cash", "Card on the terminal"];
+  /// ISO 4217 — what every price is in.
+  public string Currency = "EUR";
+  /// ISO 3166 alpha-2 — where the sales are made, for providers that ask. Empty when it does not matter.
+  public string Country = "";
+  /// How long a purchase waits to be paid online before it lapses and its places go back on sale.
+  public int HoldMinutes = 30;
+  /// How long a purchase paid by transfer or at the desk waits to be marked received before it lapses.
+  public int ManualHoldDays = 7;
+  /// Whether the counter may take an amount off a price — with a reason, which is kept.
+  public bool CounterMayDiscount = true;
+  /// What the receipts and the export carry for the seller — "Riverside Lido".
+  public string Seller = "";
+}

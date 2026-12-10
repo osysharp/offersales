@@ -46,7 +46,7 @@ taken back on a whole refund — by itself (`Osysharp.OfferSales.PrepaidCredits`
 use Osysharp.Identity@0;
 use Osysharp.Payments@0;
 use Osysharp.Payments.Stripe@1 { egress "api.stripe.com"; }   // a provider, when you want one
-use Osysharp.OfferSales@1;
+use Osysharp.OfferSales@2;
 ```
 
 ```osy
@@ -71,15 +71,17 @@ app.OfferSales = new OfferSalesSetup {
 [On] void TakeBack(PurchaseRefunded e) { if (e.Whole) { /* void it */ } }
 ```
 
-A provider's events reach `OfferSalesPaymentEvents(provider)` at a route the app declares, as with Osysharp.Shop:
+A provider's events reach `OfferPayments.ReceiveEvents(provider)` at a route the app declares, as with Osysharp.Shop:
 `new RestApi("Payments") { Route = "payments", Auth = new ApiAuth { Anonymous = true }, Endpoints = [ new
-Endpoint(OfferSalesPaymentEvents) { Method = HttpMethod.Post, Path = "/{provider}/events", Raw = true, Headers =
+Endpoint(OfferPayments.ReceiveEvents) { Method = HttpMethod.Post, Path = "/{provider}/events", Raw = true, Headers =
 ["Stripe-Signature"] } ] }`.
 
-From code: `OffersOnSale`, `OfferRefusal`, `PlacesLeft`, `PaymentChoices`, `OfferSalesRecipients`, `StartPurchase`,
-`ConfirmPurchase`, `ApplyOfferSalesEvents`, `MarkPurchasePaid`, `CancelPurchase`, `SellAtCounter`,
-`StartCounterPurchase`, `CheckCounterPurchase`, `RefundPurchase`, `RefundableOf`, `MyPurchases`, `PurchasesBetween`,
-`TakingsBetween`, `PurchasesCsv`. Events: `PurchasePaid`, `PurchaseFailed`, `PurchaseCancelled`, `PurchaseRefunded`.
+From code: `OfferShelf.OnSale()`, `offer.Refusal(quantity)`, `offer.PlacesLeft()`, `PaymentChoice.Available()`,
+`OfferRecipients.ForCaller()`, `Purchase.Start(…)`, `Purchase.Confirm(reference, token)`, `OfferPayments.ApplyEvents(…)`,
+`purchase.MarkPaid()`, `purchase.Cancel(reason)`, `Purchase.SellAtCounter(…)`, `Purchase.StartAtCounter(…)`,
+`purchase.CheckAtCounter()`, `PurchaseRefund.Give(purchase, reason, amount)`, `purchase.Refundable()`,
+`PurchaseRecords.Mine()`, `PurchaseRecords.MadeBetween(from, to)`, `Takings.TakenBetween(from, to)`,
+`PurchaseRecords.CsvBetween(from, to)`. Events: `PurchasePaid`, `PurchaseFailed`, `PurchaseCancelled`, `PurchaseRefunded`.
 
 ## Pages
 
@@ -120,7 +122,7 @@ using Osysharp.OfferSales;
 [Test(Museum)]
 [runas(Fia)]
 void the_desk_sells_for_cash_paid_at_once_and_sold_by_her() {
-  var p = SellAtCounter(Of("day"), Oli, "Cash", 2);
+  var p = Purchase.SellAtCounter(Of("day"), Oli, "Cash", 2);
   Assert.Equal(PurchaseState.Paid, p.State);
   Assert.Equal(PurchaseChannel.Counter, p.Channel);
   Assert.Equal("Cash", p.MethodLabel);
@@ -140,14 +142,14 @@ using Osysharp.OfferSales;
 [Test(Museum)]
 [runas(Vera)]
 void places_run_out_and_the_refusal_says_how_many_are_left() {
-  StartPurchase(Of("tour-10"), "card", null, 2);
+  Purchase.Start(Of("tour-10"), "card", null, 2);
   runas(Oli) {
     Assert.Equal("Only 1 left of Guided tour, 10:00.",
-                 Assert.Throws<ValidationException>(() => StartPurchase(Of("tour-10"), "card", null, 2)).Message);
-    StartPurchase(Of("tour-10"), "card");
-    Assert.Equal("Guided tour, 10:00 is sold out.", Assert.Throws<ValidationException>(() => StartPurchase(Of("tour-10"), "card")).Message);
+                 Assert.Throws<ValidationException>(() => Purchase.Start(Of("tour-10"), "card", null, 2)).Message);
+    Purchase.Start(Of("tour-10"), "card");
+    Assert.Equal("Guided tour, 10:00 is sold out.", Assert.Throws<ValidationException>(() => Purchase.Start(Of("tour-10"), "card")).Message);
   }
-  Assert.Equal(0, PlacesLeft(Of("tour-10")));
+  Assert.Equal(0, Of("tour-10").PlacesLeft());
 }
 ```
 
@@ -162,7 +164,7 @@ using Osysharp.OfferSales;
 
 [Test(Museum)]
 void only_ready_providers_that_take_the_currency_are_offered() {
-  var choices = PaymentChoices();
+  var choices = PaymentChoice.Available();
   Assert.Equal(["card", "stubborn", "transfer"], choices.Select(c => c.Key).ToList());
   Assert.True(choices[2].IsManual);
 }

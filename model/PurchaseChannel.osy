@@ -1,0 +1,7 @@
+namespace Osysharp.OfferSales;
+
+/// How a purchase was made. ⚠ Appended, never inserted.
+public enum PurchaseChannel {
+  [Label("Online")] Online,
+  [Label("At the counter")] Counter,
+}

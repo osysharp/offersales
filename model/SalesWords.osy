@@ -1,0 +1,15 @@
+namespace Osysharp.OfferSales;
+
+/// How the kit writes an amount for people to read.
+public static class SalesWords {
+  /// "€12.50", "120 kr" — an amount in minor units in the kit's currency.
+  internal static string Money(long minor) {
+    var currency = App.Setting<OfferSalesSetup>().Currency.ToUpper();
+    var amount = (minor / 100m).ToString("0.00");
+    if (currency == "EUR") { return "€" + amount; }
+    if (currency == "USD") { return "$" + amount; }
+    if (currency == "GBP") { return "£" + amount; }
+    if (currency == "SEK" || currency == "NOK" || currency == "DKK") { return amount + " kr"; }
+    return amount + " " + currency;
+  }
+}

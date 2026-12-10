@@ -1,0 +1,19 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+/// One purchase's receipt.
+[Composable, Part]
+public component PurchaseReceipt(PurchaseLine line) {
+  render {
+    Stack(gap: 2, p: 5, bg: Colors.Surface, borderW: 1, border: Colors.Border, rounded: Radius.Lg, role: UiRole.Region, label: "Receipt " + line.Number) {
+      Row(gap: 2, align: Align.Center) {
+        Text("Receipt " + line.Number, fontWeight: FontWeight.Semibold, grow: 1);
+        Badge(line.Status, tone: line.State == PurchaseState.Paid ? Tone.Success : line.State == PurchaseState.Failed || line.State == PurchaseState.Cancelled ? Tone.Danger : Tone.Warning);
+      }
+      Text(line.When + (line.For != line.Buyer && line.For != "" ? " · for " + line.For : ""), fontSize: FontSize.Caption, color: Colors.TextMuted);
+      Divider();
+      foreach (var r in line.Receipt) { Text(r, fontSize: FontSize.Label); }
+    }
+  }
+}

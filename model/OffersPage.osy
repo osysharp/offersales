@@ -1,0 +1,13 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+[Route("/staff/offers")] [Layout(WorkspaceFrame)] [Authorize(ManagesOffers)] [Render(CSR)] [Title("Offers")]
+public component OffersPage() {
+  render {
+    Stack(gap: 6, w: "100%", maxW: "1100px") {
+      PageHead("Offers", subtitle: "What is on sale, at what price, how many, and when.");
+      OffersDesk();
+    }
+  }
+}

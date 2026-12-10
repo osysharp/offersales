@@ -1,0 +1,28 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+/// Where a payment provider sends the buyer back: asks the provider how the payment stands, and says so.
+[Route("/purchases/{reference}/{token}")] [Layout(WorkspaceFrame)] [Authorize] [Render(CSR)] [Title("Your purchase")]
+public component PurchaseReturnPage(string reference, string token) {
+  PurchaseLine? line = null;
+  string problem = "";
+
+  on mount {
+    try { line = PurchaseLine.OfPurchase(Purchase.Confirm(reference, token)); } catch (Exception ex) { problem = ex.Message; }
+  }
+
+  render {
+    Stack(gap: 6, w: "100%", maxW: "720px") {
+      PageHead("Your purchase");
+      if (problem != "") { Alert(problem, tone: Tone.Danger); }
+      if (line != null) {
+        if (line!.State == PurchaseState.Paid) { Alert("Paid — thank you. Your receipt is below.", tone: Tone.Success); }
+        else if (line!.State == PurchaseState.Failed) { Alert(line!.Message == "" ? "The payment did not go through." : line!.Message, tone: Tone.Danger); }
+        else if (line!.State == PurchaseState.Pending) { Alert("We are waiting to hear from the payment provider. This page shows it once it is paid.", tone: Tone.Warning); }
+        PurchaseReceipt(line!);
+      }
+      Row() { TextLink("All your purchases", to: "/purchases"); }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Payments;
+using Osysharp.Workflow;
+
+/// The payment providers the kit sells through, and what their events mean for the purchases.
+public static class OfferPayments {
+  /// The provider with `key` in the app's list, or null.
+  internal static IPaymentProvider? Provider(string key) {
+    return App.Setting<OfferSalesSetup>().Providers.FirstOrDefault(p => p.Key == key);
+  }
+
+  /// The endpoint a provider posts its events to — the app declares the route (served at `/api/rest/v1/payments/{provider}/events`, as with
+  /// Osysharp.Shop). The provider verifies its own event (a signature, or asking its API), so nothing past `HandleEvent`
+  /// runs for a request it did not send; a paid event finds its purchase by reference.
+  [AllowAnonymous]
+  public static string ReceiveEvents(string provider) {
+    var p = Provider(provider);
+    if (p == null) { throw new ValidationException($"No payment provider '{provider}' is set up."); }
+    var headers = new Dictionary<string, string>();
+    foreach (var h in p!.EventHeaders) { headers.Add(h, Request.Header(h) ?? ""); }
+    return ApplyEvents(p!.HandleEvent(Request.RawBody ?? "", headers), p!.Label);
+  }
+
+  /// What a provider's events mean for the purchases — apart from how they arrived, so a test can hand some in.
+  public static string ApplyEvents(List<PaymentEvent> events, string method) {
+    var outcome = "ignored";
+    foreach (var e in events) {
+      if (e.Kind == PaymentEventKind.Paid && e.State == PaymentState.Paid) {
+        var found = PurchaseLife.CorrelatePaymentReported(e.Reference, e.Amount, e.ProviderRef, method);
+        // Not committed yet: ask the provider to try again rather than lose the payment.
+        if (found == CorrelationOutcome.NoSuchKey) { throw new ConflictException($"No purchase {e.Reference} yet."); }
+        outcome = "ok";
+      }
+    }
+    return outcome;
+  }
+}

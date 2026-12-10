@@ -1,0 +1,5 @@
+namespace Osysharp.OfferSales;
+
+/// A payment was tried and failed. The purchase may still be paid until it lapses.
+[Event("Purchase payment failed")]
+public sealed class PurchaseFailed { public Purchase Purchase; }

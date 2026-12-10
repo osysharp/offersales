@@ -1,0 +1,9 @@
+namespace Osysharp.OfferSales;
+
+/// What starting a purchase hands back: send the buyer to `RedirectUrl`, or show them `Instructions` (a manual
+/// payment) — and the purchase itself.
+public class PurchaseStart {
+  public string RedirectUrl = "";
+  public string Instructions = "";
+  public Purchase Purchase = null!;
+}

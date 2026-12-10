@@ -1,0 +1,14 @@
+namespace Osysharp.OfferSales;
+
+using Osysharp.Ui;
+
+[Route("/purchases")] [Layout(WorkspaceFrame)] [Authorize] [Render(CSR)] [Title("Your purchases")]
+[Nav("Your purchases", Order = 41)]
+public component MyPurchasesPage() {
+  render {
+    Stack(gap: 6, w: "100%", maxW: "1000px") {
+      PageHead("Your purchases", subtitle: "What you bought, for whom, and each receipt.");
+      MyPurchases();
+    }
+  }
+}

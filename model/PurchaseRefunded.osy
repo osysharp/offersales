@@ -1,0 +1,5 @@
+namespace Osysharp.OfferSales;
+
+/// Money went back — once per refund. `Whole` when the purchase is now refunded in full: take back what was handed over.
+[Event("Purchase refunded")]
+public sealed class PurchaseRefunded { public Purchase Purchase; public PurchaseRefund Refund; public bool Whole; }

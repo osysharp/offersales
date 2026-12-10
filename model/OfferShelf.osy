@@ -1,0 +1,11 @@
+namespace Osysharp.OfferSales;
+
+/// The offers as a buyer finds them: what is on sale now, in the seller's order.
+public static class OfferShelf {
+  /// The offers on sale now, in the seller's order (SortOrder, then name). Anyone may ask, signed in or not.
+  public static List<Offer> OnSale() {
+    var now = DateTime.UtcNow;
+    return Offer.Where(o => o.Active && (o.OnSaleFrom == null || o.OnSaleFrom <= now) && (o.OnSaleUntil == null || o.OnSaleUntil > now))
+      .OrderBy(o => o.SortOrder).ThenBy(o => o.Name).Take(200).ToList();
+  }
+}

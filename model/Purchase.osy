@@ -74,7 +74,7 @@ public entity Purchase {
   /// may not buy for, an unknown or unready provider, one that does not take the currency.
   [Server, Authorize(IsAuthenticated)]
   public static PurchaseStart Start(Osysharp.OfferSales.Offer offer, string providerKey, Principal? forPerson = null, int quantity = 1, string returnUrl = "") {
-    var me = CurrentPrincipal();
+    var me = Principal.Current();
     var holder = forPerson ?? me;
     if (holder != me && !BuysFor(holder)) { throw new NotAuthorized("You can only buy for yourself, or for somebody you buy for."); }
     var refusal = offer.Refusal(quantity);
@@ -158,7 +158,7 @@ public entity Purchase {
   /// started; the places go back on sale. Calling off a paid purchase is refused (refund it); twice does nothing.
   [Server, Authorize(IsAuthenticated)]
   public Purchase Cancel(string reason = "Cancelled.") {
-    if (this.Buyer != CurrentPrincipal() && !TakesPayments) { throw new NotAuthorized("Only its buyer or the desk can call it off."); }
+    if (this.Buyer != Principal.Current() && !TakesPayments) { throw new NotAuthorized("Only its buyer or the desk can call it off."); }
     if (this.State == PurchaseState.Cancelled) { return this; }
     if (this.State != PurchaseState.Pending && this.State != PurchaseState.Failed) {
       throw new ValidationException("Only a purchase that is not paid yet can be called off — refund it instead.");
@@ -187,7 +187,7 @@ public entity Purchase {
       Buyer = holder, For = holder, Offer = offer, OfferName = offer.Name, Quantity = quantity, UnitPrice = offer.Price,
       Discount = discount, DiscountReason = discountReason.Trim(), Amount = amount, TaxRate = offer.TaxRate, Currency = setup.Currency,
       Channel = PurchaseChannel.Counter, ProviderKey = "counter", MethodLabel = method, Reference = reference,
-      SoldBy = CurrentPrincipal(), LapsesAt = DateTime.UtcNow.AddMinutes(setup.HoldMinutes),
+      SoldBy = Principal.Current(), LapsesAt = DateTime.UtcNow.AddMinutes(setup.HoldMinutes),
     };
     OfferPlaces.Hold(offer, quantity);
     UnitOfWork.Commit();
@@ -219,7 +219,7 @@ public entity Purchase {
       Buyer = holder, For = holder, Offer = offer, OfferName = offer.Name, Quantity = quantity, UnitPrice = offer.Price,
       Discount = discount, DiscountReason = discountReason.Trim(), Amount = amount, TaxRate = offer.TaxRate, Currency = setup.Currency,
       Channel = PurchaseChannel.Counter, ProviderKey = device!.Key, ProviderRef = start.ProviderRef, MethodLabel = device!.Label,
-      Reference = reference, SoldBy = CurrentPrincipal(), LapsesAt = DateTime.UtcNow.AddMinutes(setup.HoldMinutes),
+      Reference = reference, SoldBy = Principal.Current(), LapsesAt = DateTime.UtcNow.AddMinutes(setup.HoldMinutes),
     };
     OfferPlaces.Hold(offer, quantity);
     var qr = "";

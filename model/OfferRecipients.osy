@@ -6,7 +6,7 @@ using Osysharp.Identity;
 public static class OfferRecipients {
   /// The people the caller may buy for: themself first, then whoever every `IOfferSalesRecipients` the app has answers.
   public static List<Principal> ForCaller() {
-    var me = CurrentPrincipal();
+    var me = Principal.Current();
     List<Principal> people = [me];
     foreach (var source in App.Implementations<IOfferSalesRecipients>()) {
       foreach (var p in source.RecipientsFor(me)) {

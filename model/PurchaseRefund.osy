@@ -43,7 +43,7 @@ public entity PurchaseRefund {
     if (give <= 0) { throw new ValidationException(purchase.Number + " has nothing left to give back."); }
     if (give > left) { throw new ValidationException("At most " + SalesWords.Money(left) + " is left to give back on " + purchase.Number + "."); }
     var refund = new PurchaseRefund { Purchase = purchase, Sequence = PurchaseRefund.Count(r => r.Purchase == purchase) + 1, Amount = give,
-                                      Reason = reason.Trim(), By = CurrentPrincipal() };
+                                      Reason = reason.Trim(), By = Principal.Current() };
     UnitOfWork.Commit();
     var provider = purchase.RefundProvider();
     if (provider != null && purchase.ProviderRef != "") {

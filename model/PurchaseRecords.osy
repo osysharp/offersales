@@ -8,7 +8,7 @@ using Osysharp.Storage;
 public static class PurchaseRecords {
   /// The caller's purchases, and those made for them — newest first.
   public static List<Purchase> Mine() {
-    var me = CurrentPrincipal();
+    var me = Principal.Current();
     return Purchase.Where(p => p.Buyer == me || p.For == me).OrderByDescending(p => p.CreatedAt).Take(200).ToList();
   }
 
